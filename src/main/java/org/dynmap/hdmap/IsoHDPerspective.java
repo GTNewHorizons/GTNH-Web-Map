@@ -1203,6 +1203,22 @@ public class IsoHDPerspective implements HDPerspective {
         return chunks;
     }
 
+    static String raytraceError(String world, String perspective, MapIterator iter) {
+        StringBuilder message = new StringBuilder("Error while raytracing: world=").append(world)
+                .append(", perspective=").append(perspective);
+        try {
+            message.append(", coord=").append(iter.getX()).append(',').append(iter.getY()).append(',').append(iter.getZ());
+            message.append(", ").append(HDBlockModels.describeBlock(iter.getBlockTypeID(), iter.getBlockData()));
+            message.append(", fullData=").append(iter.getBlockDataFull());
+            message.append(", lighting=").append(iter.getBlockSkyLight()).append(':').append(iter.getBlockEmittedLight());
+            message.append(", biome=").append(iter.getBiome());
+        } catch (RuntimeException unavailable) {
+            // The snapshot read that failed while tracing may also fail here
+            message.append(" [incomplete details: ").append(unavailable.getClass().getSimpleName()).append(']');
+        }
+        return message.toString();
+    }
+
     @Override
     public boolean render(MapChunkCache cache, HDMapTile tile, String mapname) {
         final long startTimestamp = System.currentTimeMillis();
@@ -1298,14 +1314,7 @@ public class IsoHDPerspective implements HDPerspective {
                 try {
                     ps.raytrace(cache, shaderstate, shaderdone);
                 } catch (Exception ex) {
-                    Log.severe("Error while raytracing", ex);
-                    try {
-                        Log.severe("Details: perspective=" + this.name + ", coord=" + mapiter.getX() + "," + mapiter.getY() + "," + mapiter.getZ() + ", blockid=" + mapiter.getBlockTypeID() + ":" + mapiter.getBlockData() + ", lighting=" + mapiter.getBlockSkyLight() + ":" + mapiter.getBlockEmittedLight() + ", biome=" + mapiter.getBiome().toString(), ex);
-						ex.printStackTrace();
-                    }
-                    catch (Exception ex2){
-                        Log.severe("Error handling error", ex2);
-                    }
+                    Log.severe(raytraceError(world.getName(), name, mapiter), ex);
                 }
                 for(int i = 0; i < numshaders; i++) {
                     if(shaderdone[i] == false) {

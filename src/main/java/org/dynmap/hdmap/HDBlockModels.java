@@ -45,6 +45,7 @@ public class HDBlockModels {
     private static int linkmap[][] = new int[BLOCKTABLELEN][];
     private static int max_patches;
     private static HashMap<Integer, HDBlockModel> models_by_id_data = new HashMap<Integer, HDBlockModel>();
+    private static final Map<Integer, String> blockNames = new HashMap<>();
     private static PatchDefinitionFactory pdf = new PatchDefinitionFactory();
     private static BitSet customModelsRequestingTileData = new BitSet(); // Index by 16*id + data
     private static BitSet changeIgnoredBlocks = new BitSet();   // Index by 16*id + data
@@ -67,6 +68,16 @@ public class HDBlockModels {
 
     public static final int getMaxPatchCount() { return max_patches; }
     public static final PatchDefinitionFactory getPatchDefinitionFactory() { return pdf; }
+
+    static String describeBlock(int id, int data) {
+        String details = "blockid=" + id + ":" + data + ", block=" + blockNames.getOrDefault(id, "unknown");
+        HDBlockModel model = models_by_id_data.get((id << 4) | data);
+        if (model instanceof CustomBlockModel) {
+            CustomRenderer renderer = ((CustomBlockModel) model).render;
+            if (renderer != null) details += ", customRenderer=" + renderer.getClass().getName();
+        }
+        return details;
+    }
     
     /* Reset model if defined by different block set */
     public static boolean resetIfNotBlockSet(int blkid, int blkdata, String blockset) {
@@ -601,6 +612,9 @@ public class HDBlockModels {
         max_patches = 6;    /* Reset to default */
         /* Reset models-by-ID-Data cache */
         models_by_id_data.clear();
+        // Avoid querying the live Forge registry from render threads
+        blockNames.clear();
+        core.getBlockIDMap().forEach((name, id) -> blockNames.put(id, name));
         /* Reset scaled models by scale cache */
         scaled_models_by_scale.clear();
         /* Reset change-ignored flags */
