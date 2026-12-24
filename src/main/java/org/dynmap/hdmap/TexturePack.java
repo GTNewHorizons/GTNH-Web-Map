@@ -23,7 +23,10 @@ import org.dynmap.utils.ForgeConfigFile;
 import org.dynmap.utils.MapIterator;
 
 import javax.imageio.ImageIO;
+import java.awt.color.ColorSpace;
 import java.awt.image.BufferedImage;
+import java.awt.image.ColorModel;
+import java.awt.image.Raster;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -1306,6 +1309,25 @@ public class TexturePack {
         Arrays.fill(buf, 0xFFFFFFFF);
     }
 
+    static int[] imagePixels(BufferedImage image) {
+        int width = image.getWidth();
+        int height = image.getHeight();
+        ColorModel model = image.getColorModel();
+        if (model.getColorSpace().getType() != ColorSpace.TYPE_GRAY || model.getComponentSize(0) != 8) {
+            return image.getRGB(0, 0, width, height, null, 0, width);
+        }
+        // getRGB treats gray samples as linear light and brightens them. The client uses the stored values
+        Raster raster = image.getRaster();
+        int[] argb = new int[width * height];
+        for (int y = 0, i = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int alpha = model.hasAlpha() ? raster.getSample(x, y, 1) : 0xFF;
+                argb[i++] = (alpha << 24) | (raster.getSample(x, y, 0) * 0x010101);
+            }
+        }
+        return argb;
+    }
+
     /* Load image into image array */
     private void loadImage(InputStream is, int idx) throws IOException {
         BufferedImage img = null;
@@ -1324,8 +1346,7 @@ public class TexturePack {
         if (img != null) {
             imgs[idx].width = img.getWidth();
             imgs[idx].height = img.getHeight();
-            imgs[idx].argb = new int[imgs[idx].width * imgs[idx].height];
-            img.getRGB(0, 0, imgs[idx].width, imgs[idx].height, imgs[idx].argb, 0, imgs[idx].width);
+            imgs[idx].argb = imagePixels(img);
             img.flush();
             imgs[idx].isLoaded = true;
         }
@@ -1952,7 +1973,7 @@ public class TexturePack {
     /**
      * Load texture pack mappings from texture.txt file
      */
-    private static void loadTextureFile(InputStream txtfile, String txtname, ConfigurationNode config, DynmapCore core, String blockset) {
+    static void loadTextureFile(InputStream txtfile, String txtname, ConfigurationNode config, DynmapCore core, String blockset) {
         LineNumberReader rdr = null;
         int cnt = 0;
         HashMap<String,Integer> filetoidx = new HashMap<String,Integer>();
@@ -2619,7 +2640,7 @@ public class TexturePack {
                 else if(line.startsWith("biome:")) {
                     line = line.substring(6).trim();
                     String args[] = line.split(",");
-                    int id = 0;
+                    List<Integer> ids = new ArrayList<>();
                     int grasscolormult = -1;
                     int foliagecolormult = -1;
                     int watercolormult = -1;
@@ -2632,7 +2653,8 @@ public class TexturePack {
                             return;
                         }
                         if(v[0].equals("id")) {
-                            id = getIntValue(varvals, v[1]);
+                            int id = getIntValue(varvals, v[1]);
+                            if(id > 0) ids.add(id);
                         }
                         else if(v[0].equals("gwm_id")){
                             if(GwmConfig.useOldBiomeColoring)
@@ -2640,8 +2662,7 @@ public class TexturePack {
 
                             for(BiomeGenBase bgb : BiomeGenBase.getBiomeGenArray()){
                                 if(bgb != null && bgb.biomeName.equals(v[1])){
-                                    id = bgb.biomeID;
-                                    break;
+                                    ids.add(bgb.biomeID); // Several biomes can share a name
                                 }
                             }
                         }
@@ -2661,9 +2682,9 @@ public class TexturePack {
                             rain = Double.parseDouble(v[1]);
                         }
                     }
-                    if(id > 0) {
+                    for(int id : ids) {
                         BiomeMap b = BiomeMap.byBiomeID(id); /* Find biome */
-                        if(b == null) {
+                        if(b == BiomeMap.NULL) {
                             Log.severe("Format error - line " + rdr.getLineNumber() + " of " + txtname + ": " + id);
                         }
                         else {

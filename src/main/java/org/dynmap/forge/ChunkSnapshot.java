@@ -314,7 +314,7 @@ public class ChunkSnapshot
 
     public int getBiome(int x, int z)
     {
-        return 255 & biome[z << 4 | x];
+        return 0xFFFF & biome[z << 4 | x];
     }
 
     public final long getCaptureFullTime()
