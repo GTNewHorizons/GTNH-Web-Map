@@ -454,7 +454,7 @@ public class TexturePack {
             return colorMult;
         }
 
-        private static void initializeTable() {
+        static void initializeTable() {
             texmaps = new HDTextureMap[16*BLOCKTABLELEN];
             transp = new BlockTransparency[BLOCKTABLELEN];
             userenderdata = new boolean[BLOCKTABLELEN];
@@ -468,6 +468,7 @@ public class TexturePack {
         private HDTextureMap() {
             blockids = Collections.singletonList(Integer.valueOf(0));
             databits = 0xFFFF;
+            bt = BlockTransparency.OPAQUE;
             userender = false;
             blockset = null;
             colorMult = 0;
@@ -537,6 +538,11 @@ public class TexturePack {
             } catch (Exception x) {
                 return blank;
             }
+        }
+
+        /** Get the transparency of one block state. The lookup by block id alone returns the last loaded definition. */
+        static BlockTransparency getTransparency(int blkid, int blkdata) {
+            return getMap(blkid, blkdata, blkdata).bt;
         }
 
         public static BlockTransparency getTransparency(int blkid) {
