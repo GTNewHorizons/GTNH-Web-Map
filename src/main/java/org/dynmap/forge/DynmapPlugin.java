@@ -1303,7 +1303,7 @@ public class DynmapPlugin
                 String id = bb.biomeName;
                 float tmp = bb.temperature, hum = bb.rainfall;
                 BiomeMap bmap = BiomeMap.byBiomeID(i);
-                if (bmap.isDefault()) {
+                if (bmap == BiomeMap.NULL || bmap.isDefault()) {
                     BiomeMap m = new BiomeMap(i, id, tmp, hum);
                     Log.verboseinfo("Add custom biome [" + m.toString() + "] (" + i + ")");
                     cnt++;
