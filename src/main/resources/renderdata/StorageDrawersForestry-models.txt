@@ -26,3 +26,14 @@ patch:id=HorizY100ZTop,Ox=0.0,Oy=1.0,Oz=0.0,Ux=1.0,Uy=1.0,Uz=0.0,Vx=0.0,Vy=1.0,V
 # %trimA:* (trimA), render=(CUSTOM), opaque=true,cls=com.jaquadro.minecraft.storagedrawers.block.pack.BlockTrimPack
 
 # %trimB:* (trimB), render=(CUSTOM), opaque=true,cls=com.jaquadro.minecraft.storagedrawers.block.pack.BlockTrimPack
+
+customblock:id=%fullDrawers1A,data=0,data=1,data=2,data=3,data=4,data=5,data=6,data=7,data=8,data=9,data=10,data=11,data=12,data=13,data=14,data=15,class=org.dynmap.hdmap.renderer.CapturedTileRenderer,fields=Dir/Rot,family=StorageDrawers-full
+customblock:id=%fullDrawers1B,data=0,data=1,data=2,data=3,data=4,data=5,data=6,data=7,data=8,data=9,data=10,data=11,data=12,class=org.dynmap.hdmap.renderer.CapturedTileRenderer,fields=Dir/Rot,family=StorageDrawers-full
+customblock:id=%fullDrawers2A,data=0,data=1,data=2,data=3,data=4,data=5,data=6,data=7,data=8,data=9,data=10,data=11,data=12,data=13,data=14,data=15,class=org.dynmap.hdmap.renderer.CapturedTileRenderer,fields=Dir/Rot,family=StorageDrawers-full
+customblock:id=%fullDrawers2B,data=0,data=1,data=2,data=3,data=4,data=5,data=6,data=7,data=8,data=9,data=10,data=11,data=12,class=org.dynmap.hdmap.renderer.CapturedTileRenderer,fields=Dir/Rot,family=StorageDrawers-full
+customblock:id=%fullDrawers4A,data=0,data=1,data=2,data=3,data=4,data=5,data=6,data=7,data=8,data=9,data=10,data=11,data=12,data=13,data=14,data=15,class=org.dynmap.hdmap.renderer.CapturedTileRenderer,fields=Dir/Rot,family=StorageDrawers-full
+customblock:id=%fullDrawers4B,data=0,data=1,data=2,data=3,data=4,data=5,data=6,data=7,data=8,data=9,data=10,data=11,data=12,class=org.dynmap.hdmap.renderer.CapturedTileRenderer,fields=Dir/Rot,family=StorageDrawers-full
+customblock:id=%halfDrawers2A,data=0,data=1,data=2,data=3,data=4,data=5,data=6,data=7,data=8,data=9,data=10,data=11,data=12,data=13,data=14,data=15,class=org.dynmap.hdmap.renderer.CapturedTileRenderer,fields=Dir/Rot,family=StorageDrawers-half
+customblock:id=%halfDrawers2B,data=0,data=1,data=2,data=3,data=4,data=5,data=6,data=7,data=8,data=9,data=10,data=11,data=12,class=org.dynmap.hdmap.renderer.CapturedTileRenderer,fields=Dir/Rot,family=StorageDrawers-half
+customblock:id=%halfDrawers4A,data=0,data=1,data=2,data=3,data=4,data=5,data=6,data=7,data=8,data=9,data=10,data=11,data=12,data=13,data=14,data=15,class=org.dynmap.hdmap.renderer.CapturedTileRenderer,fields=Dir/Rot,family=StorageDrawers-half
+customblock:id=%halfDrawers4B,data=0,data=1,data=2,data=3,data=4,data=5,data=6,data=7,data=8,data=9,data=10,data=11,data=12,class=org.dynmap.hdmap.renderer.CapturedTileRenderer,fields=Dir/Rot,family=StorageDrawers-half
