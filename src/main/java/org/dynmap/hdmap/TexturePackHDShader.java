@@ -116,6 +116,7 @@ public class TexturePackHDShader implements HDShader {
         DynLongHashMap ctm_cache;
         final int[] lightingTable;
         boolean ignoreLight;
+        boolean keepFaceShade;
         
         protected ShaderState(MapIterator mapiter, HDMap map, MapChunkCache cache, int scale) {
             this.mapiter = mapiter;
@@ -195,12 +196,13 @@ public class TexturePackHDShader implements HDShader {
             }
             
             /* Get color from textures */
+            keepFaceShade = false;
             if (scaledtp != null) {
                 scaledtp.readColor(ps, mapiter, c, blocktype, lastblocktype, ShaderState.this);
             }
 
             if (c.getAlpha() > 0) {
-                if (!ignoreLight) {
+                if (!ignoreLight || keepFaceShade) {
                     Vector3D normal = do_smooth_shading ? ps.getPatchNormal() : null;
                     if (normal != null) {
                         /* Blend per-axis shade values weighted by the surface normal */
@@ -272,8 +274,8 @@ public class TexturePackHDShader implements HDShader {
                                 break;
                         }
                     }
-
-
+                }
+                if (!ignoreLight) {
                     /* Handle light level, if needed */
                     lighting.applyLighting(ps, this, c, tmpcolor);
                 }

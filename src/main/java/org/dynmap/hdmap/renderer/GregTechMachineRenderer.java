@@ -65,6 +65,8 @@ public class GregTechMachineRenderer extends PipeRendererBase {
 
         if(typeIdObj instanceof Integer) {
             int typeId = ((Integer) typeIdObj).intValue();
+            CustomRendererData model = GregTechSupport.INSTANCE.getMachineModel(typeId, mapDataCtx, dyeColors);
+            if (model != null) return model;
             GregTechSupport.MetaTileEntityEntry entry = GregTechSupport.INSTANCE.getMTEEntre(typeId);
             int mColor = GWM_Util.objectToInt(mapDataCtx.getBlockTileEntityField("mColor"),0);
 
@@ -342,7 +344,7 @@ public class GregTechMachineRenderer extends PipeRendererBase {
     }
 
 
-    static String[] nbtFieldsNeeded = {"id", "mID", "mColor", "mConnections", "mFacing", "mActive", "mMainFacing", "mMachineBlock", "mTexturePage", "texturePage", "textureIndex"};
+    static String[] nbtFieldsNeeded = {"id", "mID", "mColor", "mConnections", "mFacing", "mActive", "mWorks", "mMainFacing", "mMachineBlock", "mTexturePage", "texturePage", "textureIndex"};
 
     @Override
     public String[] getTileEntityFieldsNeeded() {

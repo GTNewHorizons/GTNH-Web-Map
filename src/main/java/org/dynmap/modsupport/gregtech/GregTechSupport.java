@@ -20,9 +20,11 @@ import net.minecraft.util.ChatComponentText;
 import net.minecraftforge.common.util.ForgeDirection;
 import org.dynmap.forge.GwmCommand;
 import org.dynmap.forge.GwmSubCommand;
+import org.dynmap.hdmap.HDBlockModels;
 import org.dynmap.hdmap.TexturePack;
 import org.dynmap.modsupport.GWM_Util;
 import org.dynmap.modsupport.appliedenergistics2.AE2Support;
+import org.dynmap.renderer.CustomRendererData;
 import org.dynmap.renderer.MapDataContext;
 
 import java.io.BufferedWriter;
@@ -36,6 +38,18 @@ public class GregTechSupport {
     HashMap<String, IconSet> iconSets = new HashMap<>();
     MetaTileEntityEntry[] metaTileEntries = new MetaTileEntityEntry[65536];
     MaterialEntry[] materialEntries = new MaterialEntry[1000];
+
+    private GregTechModels models;
+
+    public CustomRendererData getMachineModel(int id, MapDataContext context, int[] dyes) {
+        return models == null ? null : models.get(id, context, dyes);
+    }
+
+    public void loadMachineModels() {
+        IMetaTileEntity[] registry = GregTechAPI.METATILEENTITIES;
+        models = new GregTechModels(HDBlockModels.getPatchDefinitionFactory(),
+            id -> id >= 0 && id < registry.length && registry[id] != null ? registry[id].getMetaName() : null, MachineTexture::load);
+    }
 
     public int[][] validHatchBaseBlocks = new int[65536][];
     public int[][] hatchBaseTextures2 = new int[128][];

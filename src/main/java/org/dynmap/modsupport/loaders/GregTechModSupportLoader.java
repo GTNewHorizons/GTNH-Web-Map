@@ -22,7 +22,9 @@ public class GregTechModSupportLoader extends CustomModSupportLoader {
         if(type == null)
             return;
 
-        if(type.equals("iconset")){
+        if (type.equals("machines")) {
+            GregTechSupport.INSTANCE.loadMachineModels();
+        } else if(type.equals("iconset")){
             GregTechSupport.INSTANCE.processIconSet(data, filetoidx);
         }
         else if(type.equals("mte")){
