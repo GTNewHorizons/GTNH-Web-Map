@@ -117,6 +117,7 @@ public class TexturePack {
     public static final int COLORMOD_FOLIAGEMULTTONED = 22; // FOLIAGETONED + colorMult or custColorMult
     public static final int COLORMOD_IGNORE_LIGHT = 23; // NEON / GLOW
     public static final int COLORMOD_IGNORE_LIGHT_MULTTONED = 24; // NEON / GLOW
+    public static final int COLORMOD_IGNORE_LIGHT_KEEP_FACE_SHADE = 25;
 
     private static final int COLORMOD_MULT_FILE = 1000;
     public static final int COLORMOD_MULT_INTERNAL = 1000000;
@@ -3240,6 +3241,12 @@ public class TexturePack {
         }
 
         switch(textop){
+            case COLORMOD_IGNORE_LIGHT_KEEP_FACE_SHADE:
+                if (rslt.getAlpha() > 128) {
+                    ss.setIgnoreLight(true);
+                    ss.keepFaceShade = true;
+                }
+                break;
             case COLORMOD_IGNORE_LIGHT:
             case COLORMOD_IGNORE_LIGHT_MULTTONED:
                 if(rslt.getAlpha() > 128)
