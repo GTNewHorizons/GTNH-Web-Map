@@ -13,18 +13,21 @@ texture:id=StorageDrawers/drawers_acacia_front_4,filename=assets/storagedrawers/
 texture:id=StorageDrawers/drawers_acacia_side,filename=assets/storagedrawers/textures/blocks/drawers_acacia_side.png
 texture:id=StorageDrawers/drawers_acacia_side_h,filename=assets/storagedrawers/textures/blocks/drawers_acacia_side_h.png
 texture:id=StorageDrawers/drawers_acacia_side_v,filename=assets/storagedrawers/textures/blocks/drawers_acacia_side_v.png
+texture:id=StorageDrawers/drawers_acacia_trim,filename=assets/storagedrawers/textures/blocks/drawers_acacia_trim.png
 texture:id=StorageDrawers/drawers_big_oak_front_1,filename=assets/storagedrawers/textures/blocks/drawers_big_oak_front_1.png
 texture:id=StorageDrawers/drawers_big_oak_front_2,filename=assets/storagedrawers/textures/blocks/drawers_big_oak_front_2.png
 texture:id=StorageDrawers/drawers_big_oak_front_4,filename=assets/storagedrawers/textures/blocks/drawers_big_oak_front_4.png
 texture:id=StorageDrawers/drawers_big_oak_side,filename=assets/storagedrawers/textures/blocks/drawers_big_oak_side.png
 texture:id=StorageDrawers/drawers_big_oak_side_h,filename=assets/storagedrawers/textures/blocks/drawers_big_oak_side_h.png
 texture:id=StorageDrawers/drawers_big_oak_side_v,filename=assets/storagedrawers/textures/blocks/drawers_big_oak_side_v.png
+texture:id=StorageDrawers/drawers_big_oak_trim,filename=assets/storagedrawers/textures/blocks/drawers_big_oak_trim.png
 texture:id=StorageDrawers/drawers_birch_front_1,filename=assets/storagedrawers/textures/blocks/drawers_birch_front_1.png
 texture:id=StorageDrawers/drawers_birch_front_2,filename=assets/storagedrawers/textures/blocks/drawers_birch_front_2.png
 texture:id=StorageDrawers/drawers_birch_front_4,filename=assets/storagedrawers/textures/blocks/drawers_birch_front_4.png
 texture:id=StorageDrawers/drawers_birch_side,filename=assets/storagedrawers/textures/blocks/drawers_birch_side.png
 texture:id=StorageDrawers/drawers_birch_side_h,filename=assets/storagedrawers/textures/blocks/drawers_birch_side_h.png
 texture:id=StorageDrawers/drawers_birch_side_v,filename=assets/storagedrawers/textures/blocks/drawers_birch_side_v.png
+texture:id=StorageDrawers/drawers_birch_trim,filename=assets/storagedrawers/textures/blocks/drawers_birch_trim.png
 texture:id=StorageDrawers/drawers_comp_side,filename=assets/storagedrawers/textures/blocks/drawers_comp_side.png
 texture:id=StorageDrawers/drawers_comp_side_2,filename=assets/storagedrawers/textures/blocks/drawers_comp_side_2.png
 texture:id=StorageDrawers/drawers_controller_front,filename=assets/storagedrawers/textures/blocks/drawers_controller_front.png
@@ -34,12 +37,14 @@ texture:id=StorageDrawers/drawers_jungle_front_4,filename=assets/storagedrawers/
 texture:id=StorageDrawers/drawers_jungle_side,filename=assets/storagedrawers/textures/blocks/drawers_jungle_side.png
 texture:id=StorageDrawers/drawers_jungle_side_h,filename=assets/storagedrawers/textures/blocks/drawers_jungle_side_h.png
 texture:id=StorageDrawers/drawers_jungle_side_v,filename=assets/storagedrawers/textures/blocks/drawers_jungle_side_v.png
+texture:id=StorageDrawers/drawers_jungle_trim,filename=assets/storagedrawers/textures/blocks/drawers_jungle_trim.png
 texture:id=StorageDrawers/drawers_oak_front_1,filename=assets/storagedrawers/textures/blocks/drawers_oak_front_1.png
 texture:id=StorageDrawers/drawers_oak_front_2,filename=assets/storagedrawers/textures/blocks/drawers_oak_front_2.png
 texture:id=StorageDrawers/drawers_oak_front_4,filename=assets/storagedrawers/textures/blocks/drawers_oak_front_4.png
 texture:id=StorageDrawers/drawers_oak_side,filename=assets/storagedrawers/textures/blocks/drawers_oak_side.png
 texture:id=StorageDrawers/drawers_oak_side_h,filename=assets/storagedrawers/textures/blocks/drawers_oak_side_h.png
 texture:id=StorageDrawers/drawers_oak_side_v,filename=assets/storagedrawers/textures/blocks/drawers_oak_side_v.png
+texture:id=StorageDrawers/drawers_oak_trim,filename=assets/storagedrawers/textures/blocks/drawers_oak_trim.png
 texture:id=StorageDrawers/drawers_raw_front_1,filename=assets/storagedrawers/textures/blocks/drawers_raw_front_1.png
 texture:id=StorageDrawers/drawers_raw_front_2,filename=assets/storagedrawers/textures/blocks/drawers_raw_front_2.png
 texture:id=StorageDrawers/drawers_raw_front_4,filename=assets/storagedrawers/textures/blocks/drawers_raw_front_4.png
@@ -50,52 +55,53 @@ texture:id=StorageDrawers/drawers_spruce_front_4,filename=assets/storagedrawers/
 texture:id=StorageDrawers/drawers_spruce_side,filename=assets/storagedrawers/textures/blocks/drawers_spruce_side.png
 texture:id=StorageDrawers/drawers_spruce_side_h,filename=assets/storagedrawers/textures/blocks/drawers_spruce_side_h.png
 texture:id=StorageDrawers/drawers_spruce_side_v,filename=assets/storagedrawers/textures/blocks/drawers_spruce_side_v.png
+texture:id=StorageDrawers/drawers_spruce_trim,filename=assets/storagedrawers/textures/blocks/drawers_spruce_trim.png
 
 
 
 # %fullDrawers1:* (fullDrawers1), render=com.jaquadro.minecraft.storagedrawers.client.renderer.DrawersRenderer(CUSTOM), opaque=false,cls=com.jaquadro.minecraft.storagedrawers.block.BlockDrawers
-block:id=%fullDrawers1,data=0,stdrot=true,face0-3=0:StorageDrawers/drawers_oak_side,face4=0:StorageDrawers/drawers_oak_front_1,face5=0:StorageDrawers/drawers_oak_side
-block:id=%fullDrawers1,data=1,stdrot=true,face0-3=0:StorageDrawers/drawers_spruce_side,face4=0:StorageDrawers/drawers_spruce_front_1,face5=0:StorageDrawers/drawers_spruce_side
-block:id=%fullDrawers1,data=2,stdrot=true,face0-3=0:StorageDrawers/drawers_birch_side,face4=0:StorageDrawers/drawers_birch_front_1,face5=0:StorageDrawers/drawers_birch_side
-block:id=%fullDrawers1,data=3,stdrot=true,face0-3=0:StorageDrawers/drawers_jungle_side,face4=0:StorageDrawers/drawers_jungle_front_1,face5=0:StorageDrawers/drawers_jungle_side
-block:id=%fullDrawers1,data=4,stdrot=true,face0-3=0:StorageDrawers/drawers_acacia_side,face4=0:StorageDrawers/drawers_acacia_front_1,face5=0:StorageDrawers/drawers_acacia_side
-block:id=%fullDrawers1,data=5,stdrot=true,face0-3=0:StorageDrawers/drawers_big_oak_side,face4=0:StorageDrawers/drawers_big_oak_front_1,face5=0:StorageDrawers/drawers_big_oak_side
+block:id=%fullDrawers1,data=0,stdrot=true,patch0=0:StorageDrawers/drawers_oak_side,patch1=0:StorageDrawers/drawers_oak_trim,patch2=0:StorageDrawers/drawers_oak_front_1
+block:id=%fullDrawers1,data=1,stdrot=true,patch0=0:StorageDrawers/drawers_spruce_side,patch1=0:StorageDrawers/drawers_spruce_trim,patch2=0:StorageDrawers/drawers_spruce_front_1
+block:id=%fullDrawers1,data=2,stdrot=true,patch0=0:StorageDrawers/drawers_birch_side,patch1=0:StorageDrawers/drawers_birch_trim,patch2=0:StorageDrawers/drawers_birch_front_1
+block:id=%fullDrawers1,data=3,stdrot=true,patch0=0:StorageDrawers/drawers_jungle_side,patch1=0:StorageDrawers/drawers_jungle_trim,patch2=0:StorageDrawers/drawers_jungle_front_1
+block:id=%fullDrawers1,data=4,stdrot=true,patch0=0:StorageDrawers/drawers_acacia_side,patch1=0:StorageDrawers/drawers_acacia_trim,patch2=0:StorageDrawers/drawers_acacia_front_1
+block:id=%fullDrawers1,data=5,stdrot=true,patch0=0:StorageDrawers/drawers_big_oak_side,patch1=0:StorageDrawers/drawers_big_oak_trim,patch2=0:StorageDrawers/drawers_big_oak_front_1
 block:id=%fullDrawers1,data=6,data=7,data=8,data=9,data=10,data=11,data=12,data=13,data=14,data=15,stdrot=true,face0-3=0:StorageDrawers/drawers_oak_side,face4=0:StorageDrawers/drawers_oak_front_1,face5=0:StorageDrawers/drawers_oak_side
 
 # %fullDrawers2:* (fullDrawers2), render=com.jaquadro.minecraft.storagedrawers.client.renderer.DrawersRenderer(CUSTOM), opaque=false,cls=com.jaquadro.minecraft.storagedrawers.block.BlockDrawers
-block:id=%fullDrawers2,data=0,stdrot=true,face0-3=0:StorageDrawers/drawers_oak_side,face4=0:StorageDrawers/drawers_oak_front_2,face5=0:StorageDrawers/drawers_oak_side
-block:id=%fullDrawers2,data=1,stdrot=true,face0-3=0:StorageDrawers/drawers_spruce_side,face4=0:StorageDrawers/drawers_spruce_front_2,face5=0:StorageDrawers/drawers_spruce_side
-block:id=%fullDrawers2,data=2,stdrot=true,face0-3=0:StorageDrawers/drawers_birch_side,face4=0:StorageDrawers/drawers_birch_front_2,face5=0:StorageDrawers/drawers_birch_side
-block:id=%fullDrawers2,data=3,stdrot=true,face0-3=0:StorageDrawers/drawers_jungle_side,face4=0:StorageDrawers/drawers_jungle_front_2,face5=0:StorageDrawers/drawers_jungle_side
-block:id=%fullDrawers2,data=4,stdrot=true,face0-3=0:StorageDrawers/drawers_acacia_side,face4=0:StorageDrawers/drawers_acacia_front_2,face5=0:StorageDrawers/drawers_acacia_side
-block:id=%fullDrawers2,data=5,stdrot=true,face0-3=0:StorageDrawers/drawers_big_oak_side,face4=0:StorageDrawers/drawers_big_oak_front_2,face5=0:StorageDrawers/drawers_big_oak_side
+block:id=%fullDrawers2,data=0,stdrot=true,patch0=0:StorageDrawers/drawers_oak_side,patch1=0:StorageDrawers/drawers_oak_trim,patch2=0:StorageDrawers/drawers_oak_front_2
+block:id=%fullDrawers2,data=1,stdrot=true,patch0=0:StorageDrawers/drawers_spruce_side,patch1=0:StorageDrawers/drawers_spruce_trim,patch2=0:StorageDrawers/drawers_spruce_front_2
+block:id=%fullDrawers2,data=2,stdrot=true,patch0=0:StorageDrawers/drawers_birch_side,patch1=0:StorageDrawers/drawers_birch_trim,patch2=0:StorageDrawers/drawers_birch_front_2
+block:id=%fullDrawers2,data=3,stdrot=true,patch0=0:StorageDrawers/drawers_jungle_side,patch1=0:StorageDrawers/drawers_jungle_trim,patch2=0:StorageDrawers/drawers_jungle_front_2
+block:id=%fullDrawers2,data=4,stdrot=true,patch0=0:StorageDrawers/drawers_acacia_side,patch1=0:StorageDrawers/drawers_acacia_trim,patch2=0:StorageDrawers/drawers_acacia_front_2
+block:id=%fullDrawers2,data=5,stdrot=true,patch0=0:StorageDrawers/drawers_big_oak_side,patch1=0:StorageDrawers/drawers_big_oak_trim,patch2=0:StorageDrawers/drawers_big_oak_front_2
 block:id=%fullDrawers2,data=6,data=7,data=8,data=9,data=10,data=11,data=12,data=13,data=14,data=15,stdrot=true,face0-3=0:StorageDrawers/drawers_oak_side,face4=0:StorageDrawers/drawers_oak_front_2,face5=0:StorageDrawers/drawers_oak_side
 
 # %fullDrawers4:* (fullDrawers4), render=com.jaquadro.minecraft.storagedrawers.client.renderer.DrawersRenderer(CUSTOM), opaque=false,cls=com.jaquadro.minecraft.storagedrawers.block.BlockDrawers
-block:id=%fullDrawers4,data=0,stdrot=true,face0-3=0:StorageDrawers/drawers_oak_side,face4=0:StorageDrawers/drawers_oak_front_4,face5=0:StorageDrawers/drawers_oak_side
-block:id=%fullDrawers4,data=1,stdrot=true,face0-3=0:StorageDrawers/drawers_spruce_side,face4=0:StorageDrawers/drawers_spruce_front_4,face5=0:StorageDrawers/drawers_spruce_side
-block:id=%fullDrawers4,data=2,stdrot=true,face0-3=0:StorageDrawers/drawers_birch_side,face4=0:StorageDrawers/drawers_birch_front_4,face5=0:StorageDrawers/drawers_birch_side
-block:id=%fullDrawers4,data=3,stdrot=true,face0-3=0:StorageDrawers/drawers_jungle_side,face4=0:StorageDrawers/drawers_jungle_front_4,face5=0:StorageDrawers/drawers_jungle_side
-block:id=%fullDrawers4,data=4,stdrot=true,face0-3=0:StorageDrawers/drawers_acacia_side,face4=0:StorageDrawers/drawers_acacia_front_4,face5=0:StorageDrawers/drawers_acacia_side
-block:id=%fullDrawers4,data=5,stdrot=true,face0-3=0:StorageDrawers/drawers_big_oak_side,face4=0:StorageDrawers/drawers_big_oak_front_4,face5=0:StorageDrawers/drawers_big_oak_side
+block:id=%fullDrawers4,data=0,stdrot=true,patch0=0:StorageDrawers/drawers_oak_side,patch1=0:StorageDrawers/drawers_oak_trim,patch2=0:StorageDrawers/drawers_oak_front_4
+block:id=%fullDrawers4,data=1,stdrot=true,patch0=0:StorageDrawers/drawers_spruce_side,patch1=0:StorageDrawers/drawers_spruce_trim,patch2=0:StorageDrawers/drawers_spruce_front_4
+block:id=%fullDrawers4,data=2,stdrot=true,patch0=0:StorageDrawers/drawers_birch_side,patch1=0:StorageDrawers/drawers_birch_trim,patch2=0:StorageDrawers/drawers_birch_front_4
+block:id=%fullDrawers4,data=3,stdrot=true,patch0=0:StorageDrawers/drawers_jungle_side,patch1=0:StorageDrawers/drawers_jungle_trim,patch2=0:StorageDrawers/drawers_jungle_front_4
+block:id=%fullDrawers4,data=4,stdrot=true,patch0=0:StorageDrawers/drawers_acacia_side,patch1=0:StorageDrawers/drawers_acacia_trim,patch2=0:StorageDrawers/drawers_acacia_front_4
+block:id=%fullDrawers4,data=5,stdrot=true,patch0=0:StorageDrawers/drawers_big_oak_side,patch1=0:StorageDrawers/drawers_big_oak_trim,patch2=0:StorageDrawers/drawers_big_oak_front_4
 block:id=%fullDrawers4,data=6,data=7,data=8,data=9,data=10,data=11,data=12,data=13,data=14,data=15,stdrot=true,face0-3=0:StorageDrawers/drawers_oak_side,face4=0:StorageDrawers/drawers_oak_front_4,face5=0:StorageDrawers/drawers_oak_side
 
 # %halfDrawers2:* (halfDrawers2), render=com.jaquadro.minecraft.storagedrawers.client.renderer.DrawersRenderer(CUSTOM), opaque=false,cls=com.jaquadro.minecraft.storagedrawers.block.BlockDrawers
-block:id=%halfDrawers2,data=0,stdrot=true,face0-1=0:StorageDrawers/drawers_oak_side_h,face2-3=0:StorageDrawers/drawers_oak_side_v,face4=0:StorageDrawers/drawers_oak_front_2,face5=0:StorageDrawers/drawers_oak_side
-block:id=%halfDrawers2,data=1,stdrot=true,face0-1=0:StorageDrawers/drawers_spruce_side_h,face2-3=0:StorageDrawers/drawers_spruce_side_v,face4=0:StorageDrawers/drawers_spruce_front_2,face5=0:StorageDrawers/drawers_spruce_side
-block:id=%halfDrawers2,data=2,stdrot=true,face0-1=0:StorageDrawers/drawers_birch_side_h,face2-3=0:StorageDrawers/drawers_birch_side_v,face4=0:StorageDrawers/drawers_birch_front_2,face5=0:StorageDrawers/drawers_birch_side
-block:id=%halfDrawers2,data=3,stdrot=true,face0-1=0:StorageDrawers/drawers_jungle_side_h,face2-3=0:StorageDrawers/drawers_jungle_side_v,face4=0:StorageDrawers/drawers_jungle_front_2,face5=0:StorageDrawers/drawers_jungle_side
-block:id=%halfDrawers2,data=4,stdrot=true,face0-1=0:StorageDrawers/drawers_acacia_side_h,face2-3=0:StorageDrawers/drawers_acacia_side_v,face4=0:StorageDrawers/drawers_acacia_front_2,face5=0:StorageDrawers/drawers_acacia_side
-block:id=%halfDrawers2,data=5,stdrot=true,face0-1=0:StorageDrawers/drawers_big_oak_side_h,face2-3=0:StorageDrawers/drawers_big_oak_side_v,face4=0:StorageDrawers/drawers_big_oak_front_2,face5=0:StorageDrawers/drawers_big_oak_side
+block:id=%halfDrawers2,data=0,stdrot=true,patch0=0:StorageDrawers/drawers_oak_side,patch1=0:StorageDrawers/drawers_oak_side_h,patch2=0:StorageDrawers/drawers_oak_trim,patch3=0:StorageDrawers/drawers_oak_front_2,patch4=0:StorageDrawers/drawers_oak_side_v
+block:id=%halfDrawers2,data=1,stdrot=true,patch0=0:StorageDrawers/drawers_spruce_side,patch1=0:StorageDrawers/drawers_spruce_side_h,patch2=0:StorageDrawers/drawers_spruce_trim,patch3=0:StorageDrawers/drawers_spruce_front_2,patch4=0:StorageDrawers/drawers_spruce_side_v
+block:id=%halfDrawers2,data=2,stdrot=true,patch0=0:StorageDrawers/drawers_birch_side,patch1=0:StorageDrawers/drawers_birch_side_h,patch2=0:StorageDrawers/drawers_birch_trim,patch3=0:StorageDrawers/drawers_birch_front_2,patch4=0:StorageDrawers/drawers_birch_side_v
+block:id=%halfDrawers2,data=3,stdrot=true,patch0=0:StorageDrawers/drawers_jungle_side,patch1=0:StorageDrawers/drawers_jungle_side_h,patch2=0:StorageDrawers/drawers_jungle_trim,patch3=0:StorageDrawers/drawers_jungle_front_2,patch4=0:StorageDrawers/drawers_jungle_side_v
+block:id=%halfDrawers2,data=4,stdrot=true,patch0=0:StorageDrawers/drawers_acacia_side,patch1=0:StorageDrawers/drawers_acacia_side_h,patch2=0:StorageDrawers/drawers_acacia_trim,patch3=0:StorageDrawers/drawers_acacia_front_2,patch4=0:StorageDrawers/drawers_acacia_side_v
+block:id=%halfDrawers2,data=5,stdrot=true,patch0=0:StorageDrawers/drawers_big_oak_side,patch1=0:StorageDrawers/drawers_big_oak_side_h,patch2=0:StorageDrawers/drawers_big_oak_trim,patch3=0:StorageDrawers/drawers_big_oak_front_2,patch4=0:StorageDrawers/drawers_big_oak_side_v
 block:id=%halfDrawers2,data=6,data=7,data=8,data=9,data=10,data=11,data=12,data=13,data=14,data=15,stdrot=true,face0-1=0:StorageDrawers/drawers_oak_side_h,face2-3=0:StorageDrawers/drawers_oak_side_v,face4=0:StorageDrawers/drawers_oak_front_2,face5=0:StorageDrawers/drawers_oak_side
 
 # %halfDrawers4:* (halfDrawers4), render=com.jaquadro.minecraft.storagedrawers.client.renderer.DrawersRenderer(CUSTOM), opaque=false,cls=com.jaquadro.minecraft.storagedrawers.block.BlockDrawers
-block:id=%halfDrawers4,data=0,stdrot=true,face0-1=0:StorageDrawers/drawers_oak_side_h,face2-3=0:StorageDrawers/drawers_oak_side_v,face4=0:StorageDrawers/drawers_oak_front_4,face5=0:StorageDrawers/drawers_oak_side
-block:id=%halfDrawers4,data=1,stdrot=true,face0-1=0:StorageDrawers/drawers_spruce_side_h,face2-3=0:StorageDrawers/drawers_spruce_side_v,face4=0:StorageDrawers/drawers_spruce_front_4,face5=0:StorageDrawers/drawers_spruce_side
-block:id=%halfDrawers4,data=2,stdrot=true,face0-1=0:StorageDrawers/drawers_birch_side_h,face2-3=0:StorageDrawers/drawers_birch_side_v,face4=0:StorageDrawers/drawers_birch_front_4,face5=0:StorageDrawers/drawers_birch_side
-block:id=%halfDrawers4,data=3,stdrot=true,face0-1=0:StorageDrawers/drawers_jungle_side_h,face2-3=0:StorageDrawers/drawers_jungle_side_v,face4=0:StorageDrawers/drawers_jungle_front_4,face5=0:StorageDrawers/drawers_jungle_side
-block:id=%halfDrawers4,data=4,stdrot=true,face0-1=0:StorageDrawers/drawers_acacia_side_h,face2-3=0:StorageDrawers/drawers_acacia_side_v,face4=0:StorageDrawers/drawers_acacia_front_4,face5=0:StorageDrawers/drawers_acacia_side
-block:id=%halfDrawers4,data=5,stdrot=true,face0-1=0:StorageDrawers/drawers_big_oak_side_h,face2-3=0:StorageDrawers/drawers_big_oak_side_v,face4=0:StorageDrawers/drawers_big_oak_front_4,face5=0:StorageDrawers/drawers_big_oak_side
+block:id=%halfDrawers4,data=0,stdrot=true,patch0=0:StorageDrawers/drawers_oak_side,patch1=0:StorageDrawers/drawers_oak_side_h,patch2=0:StorageDrawers/drawers_oak_trim,patch3=0:StorageDrawers/drawers_oak_front_4,patch4=0:StorageDrawers/drawers_oak_side_v
+block:id=%halfDrawers4,data=1,stdrot=true,patch0=0:StorageDrawers/drawers_spruce_side,patch1=0:StorageDrawers/drawers_spruce_side_h,patch2=0:StorageDrawers/drawers_spruce_trim,patch3=0:StorageDrawers/drawers_spruce_front_4,patch4=0:StorageDrawers/drawers_spruce_side_v
+block:id=%halfDrawers4,data=2,stdrot=true,patch0=0:StorageDrawers/drawers_birch_side,patch1=0:StorageDrawers/drawers_birch_side_h,patch2=0:StorageDrawers/drawers_birch_trim,patch3=0:StorageDrawers/drawers_birch_front_4,patch4=0:StorageDrawers/drawers_birch_side_v
+block:id=%halfDrawers4,data=3,stdrot=true,patch0=0:StorageDrawers/drawers_jungle_side,patch1=0:StorageDrawers/drawers_jungle_side_h,patch2=0:StorageDrawers/drawers_jungle_trim,patch3=0:StorageDrawers/drawers_jungle_front_4,patch4=0:StorageDrawers/drawers_jungle_side_v
+block:id=%halfDrawers4,data=4,stdrot=true,patch0=0:StorageDrawers/drawers_acacia_side,patch1=0:StorageDrawers/drawers_acacia_side_h,patch2=0:StorageDrawers/drawers_acacia_trim,patch3=0:StorageDrawers/drawers_acacia_front_4,patch4=0:StorageDrawers/drawers_acacia_side_v
+block:id=%halfDrawers4,data=5,stdrot=true,patch0=0:StorageDrawers/drawers_big_oak_side,patch1=0:StorageDrawers/drawers_big_oak_side_h,patch2=0:StorageDrawers/drawers_big_oak_trim,patch3=0:StorageDrawers/drawers_big_oak_front_4,patch4=0:StorageDrawers/drawers_big_oak_side_v
 block:id=%halfDrawers4,data=6,data=7,data=8,data=9,data=10,data=11,data=12,data=13,data=14,data=15,stdrot=true,face0-1=0:StorageDrawers/drawers_oak_side_h,face2-3=0:StorageDrawers/drawers_oak_side_v,face4=0:StorageDrawers/drawers_oak_front_4,face5=0:StorageDrawers/drawers_oak_side
 
 # %controller:* (controller), render=com.jaquadro.minecraft.storagedrawers.client.renderer.ControllerRenderer(CUSTOM), opaque=false,cls=com.jaquadro.minecraft.storagedrawers.block.BlockController
