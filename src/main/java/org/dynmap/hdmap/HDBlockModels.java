@@ -43,7 +43,7 @@ public class HDBlockModels {
     private static final int BLOCKTABLELEN = 65536;
     private static int linkalg[] = new int[BLOCKTABLELEN];
     private static int linkmap[][] = new int[BLOCKTABLELEN][];
-    private static int max_patches;
+    private static int max_patches = 6;
     private static HashMap<Integer, HDBlockModel> models_by_id_data = new HashMap<Integer, HDBlockModel>();
     private static final Map<Integer, String> blockNames = new HashMap<>();
     private static PatchDefinitionFactory pdf = new PatchDefinitionFactory();

@@ -81,15 +81,21 @@ public class IsoHDPerspective implements HDPerspective {
     private boolean need_biomedata = false;
     private boolean need_rawbiomedata = false;
 
+    /*
+     * Rays start slightly off the pixel center. A ray through the exact center can follow the edges of a model and miss it,
+     * which hides fence posts on flat maps with 4 pixels per block. The axes differ to stay off diagonal edges as well.
+     */
+    private static final double PIXEL_CENTER_X = 0.5 + 1.0 / 1024;
+    private static final double PIXEL_CENTER_Y = 0.5 + 1.0 / 2048;
+
     private static final BlockStep [] semi_steps = { BlockStep.Y_PLUS, BlockStep.X_MINUS, BlockStep.X_PLUS, BlockStep.Z_MINUS, BlockStep.Z_PLUS };
 
-    private class OurPerspectiveState implements HDPerspectiveState {
+    class OurPerspectiveState implements HDPerspectiveState {
         int ignoreUntil = -1;
         int blocktypeid = 0;
         int blockdata = 0;
         int blockrenderdata = -1;
-        int lastblocktypeid = 0;
-        Vector3D top, bottom, direction;
+        final Vector3D top = new Vector3D(), bottom = new Vector3D(), direction = new Vector3D();
         int px, py;
         BlockStep laststep = BlockStep.Y_MINUS;
         
@@ -201,36 +207,26 @@ public class IsoHDPerspective implements HDPerspective {
         /**
          * Update sky and emitted light 
          */
-        private final void updateLightLevel(int blktypeid, LightLevels ll) {
-            /* Look up transparency for current block */
-            BlockTransparency bt = HDTextureMap.getTransparency(blktypeid);
-            switch(bt) {
-            	case TRANSPARENT:
-            		ll.sky = mapiter.getBlockSkyLight();
-            		ll.emitted = mapiter.getBlockEmittedLight();
-            		break;
-            	case OPAQUE:
-        			if(HDTextureMap.getTransparency(lastblocktypeid) != BlockTransparency.SEMITRANSPARENT) {
-                		mapiter.unstepPosition(laststep);  /* Back up to block we entered on */
-                		if(mapiter.getY() < worldheight) {
-                		    ll.sky = mapiter.getBlockSkyLight();
-                		    ll.emitted = mapiter.getBlockEmittedLight();
-                		} else {
-                		    ll.sky = 15;
-                		    ll.emitted = 0;
-                		}
-                		mapiter.stepPosition(laststep);
-        			}
-        			else {
-                		mapiter.unstepPosition(laststep);  /* Back up to block we entered on */
-                		updateSemitransparentLight(ll, true);
-                		mapiter.stepPosition(laststep);
-        			}
-        			break;
-            	case SEMITRANSPARENT:
-            		updateSemitransparentLight(ll, false);
-            		break;
-        		default:
+        private void updateLightLevel(LightLevels ll) {
+            switch (HDTextureMap.getTransparency(mapiter.getBlockTypeID(), mapiter.getBlockData())) {
+                case OPAQUE:
+                    mapiter.unstepPosition(laststep);  /* Back up to block we entered on */
+                    if (mapiter.getY() >= worldheight) {
+                        ll.sky = 15;
+                        ll.emitted = 0;
+                    } else if (HDTextureMap.getTransparency(mapiter.getBlockTypeID(), mapiter.getBlockData())
+                            == BlockTransparency.SEMITRANSPARENT) {
+                        updateSemitransparentLight(ll, true);
+                    } else {
+                        ll.sky = mapiter.getBlockSkyLight();
+                        ll.emitted = mapiter.getBlockEmittedLight();
+                    }
+                    mapiter.stepPosition(laststep);
+                    break;
+                case SEMITRANSPARENT:
+                    updateSemitransparentLight(ll, false);
+                    break;
+                default:
                     ll.sky = mapiter.getBlockSkyLight();
                     ll.emitted = mapiter.getBlockEmittedLight();
                     break;
@@ -240,7 +236,7 @@ public class IsoHDPerspective implements HDPerspective {
          * Get light level - only available if shader requested it
          */
         public final void getLightLevels(LightLevels ll) {
-            updateLightLevel(blocktypeid, ll);
+            updateLightLevel(ll);
         }
         /**
          * Get sky light level - only available if shader requested it
@@ -257,20 +253,9 @@ public class IsoHDPerspective implements HDPerspective {
                 return;
             }
 
-            BlockStep blast = laststep;
-
-            int prevlastblocktypeid = lastblocktypeid;
             mapiter.stepPosition(step);
-
-            mapiter.unstepPosition(blast);
-            lastblocktypeid = mapiter.getBlockTypeID();
-            mapiter.stepPosition(blast);
-
-            updateLightLevel(mapiter.getBlockTypeID(), ll);
+            updateLightLevel(ll);
             mapiter.unstepPosition(step);
-
-            laststep = blast;
-            lastblocktypeid = prevlastblocktypeid;
         }
 
         public final void getLightLevelsAt2Step(BlockStep step0, BlockStep step1, LightLevels ll) {
@@ -289,22 +274,11 @@ public class IsoHDPerspective implements HDPerspective {
                 return;
             }
 
-            BlockStep blast = laststep;
-
-            int prevlastblocktypeid = lastblocktypeid;
             mapiter.stepPosition(step0);
             mapiter.stepPosition(step1);
-
-            mapiter.unstepPosition(blast);
-            lastblocktypeid = mapiter.getBlockTypeID();
-            mapiter.stepPosition(blast);
-
-            updateLightLevel(mapiter.getBlockTypeID(), ll);
+            updateLightLevel(ll);
             mapiter.unstepPosition(step1);
             mapiter.unstepPosition(step0);
-
-            laststep = blast;
-            lastblocktypeid = prevlastblocktypeid;
         }
         /**
          * Get current block type ID
@@ -351,6 +325,17 @@ public class IsoHDPerspective implements HDPerspective {
          */
         public int getSubmodelAlpha() {
             return subalpha;
+        }
+        /** Aim the ray through the pixel at the given map coordinates, from one world height to another. */
+        void aim(double pixelX, double pixelY, double topY, double bottomY) {
+            top.x = bottom.x = pixelX + PIXEL_CENTER_X;
+            top.y = bottom.y = pixelY + PIXEL_CENTER_Y;
+            top.z = topY;
+            bottom.z = bottomY;
+            map_to_world.transform(top);
+            map_to_world.transform(bottom);
+            direction.set(bottom);
+            direction.subtract(top);
         }
         /**
          * Initialize raytrace state variables
@@ -472,7 +457,7 @@ public class IsoHDPerspective implements HDPerspective {
             return false;
         }
         
-        private final boolean handlePatches(RenderPatch[] patches, HDShaderState[] shaderstate, boolean[] shaderdone) {
+        boolean handlePatches(RenderPatch[] patches, HDShaderState[] shaderstate, boolean[] shaderdone) {
             int hitcnt = 0;
             /* Loop through patches : compute intercept values for each */
             for(int i = 0; i < patches.length; i++) {
@@ -609,7 +594,6 @@ public class IsoHDPerspective implements HDPerspective {
          * Process visit of ray to block
          */
         private final boolean visit_block(HDShaderState[] shaderstate, boolean[] shaderdone) {
-            lastblocktypeid = blocktypeid;
             blocktypeid = mapiter.getBlockTypeID();
             if(skiptoair) {	/* If skipping until we see air */
                 if(blocktypeid == 0) {	/* If air, we're done */
@@ -1270,9 +1254,6 @@ public class IsoHDPerspective implements HDPerspective {
         /* Create perspective state object */
         OurPerspectiveState ps = new OurPerspectiveState(mapiter, isnether, scaled);
 
-        ps.top = new Vector3D();
-        ps.bottom = new Vector3D();
-        ps.direction = new Vector3D();
         double xbase = tile.tx * tileSize;
         double ybase = tile.ty * tileSize;
         boolean shaderdone[] = new boolean[numshaders];
@@ -1299,14 +1280,8 @@ public class IsoHDPerspective implements HDPerspective {
         for(int x = 0; x < tileSize * sizescale; x++) {
             ps.px = x;
             for(int y = 0; y < tileSize * sizescale; y++) {
-                ps.top.x = ps.bottom.x = xbase + ((double)x)/sizescale + 0.5;    /* Start at center of pixel at Y=height+0.5, bottom at Y=-0.5 */
-                ps.top.y = ps.bottom.y = ybase + ((double)y)/sizescale + 0.5;
-                ps.top.z = height + heightOff; ps.bottom.z = miny - 0.5;
-
-                map_to_world.transform(ps.top);            /* Transform to world coordinates */
-                map_to_world.transform(ps.bottom);
-                ps.direction.set(ps.bottom);
-                ps.direction.subtract(ps.top);
+                /* Start at Y=height+0.5, bottom at Y=-0.5 */
+                ps.aim(xbase + ((double)x)/sizescale, ybase + ((double)y)/sizescale, height + heightOff, miny - 0.5);
                 ps.py = y / sizescale;
                 for(int i = 0; i < numshaders; i++) {
                     shaderstate[i].reset(ps);
