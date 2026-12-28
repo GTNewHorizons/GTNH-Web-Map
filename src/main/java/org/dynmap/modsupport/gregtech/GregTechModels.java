@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.IntFunction;
 import java.util.function.ToIntBiFunction;
+import java.util.function.ToIntFunction;
 
 import org.dynmap.modsupport.SimpleColorMultiplier;
 import org.dynmap.renderer.CustomRendererData;
@@ -37,6 +38,7 @@ import org.dynmap.renderer.RenderPatchFactory;
  * <li>casings: page times 128 plus index, six stack IDs.</li>
  * <li>pipes: ID, meta name, thickness in thousandths, side and end stack IDs, unpainted RGB,
  * optional fixed RGB for the first layer of two-layer stacks.</li>
+ * <li>covers: item registry name, metadata, six machine stack IDs, six pipe stack IDs, optional material RGB.</li>
  * </ul>
  */
 final class GregTechModels {
@@ -45,6 +47,7 @@ final class GregTechModels {
     private final Map<Integer, int[][]> casings = new HashMap<>();
     private final Map<Integer, Machine> machines = new HashMap<>();
     private final Map<Integer, GregTechPipe> pipes = new HashMap<>();
+    private final Map<Integer, GregTechCover> covers = new HashMap<>();
 
     private static final class Machine {
         final Map<String, int[][]> poses;
@@ -58,7 +61,8 @@ final class GregTechModels {
         }
     }
 
-    GregTechModels(RenderPatchFactory factory, IntFunction<String> metaName, ToIntBiFunction<String, String> tile) {
+    GregTechModels(RenderPatchFactory factory, IntFunction<String> metaName, ToIntFunction<String> itemId,
+        ToIntBiFunction<String, String> tile) {
         for (int face = 0; face < 6; face++) cube[face] = getSidePatch(factory, face, face == 0 ? 180 : 0, face);
         List<Integer> layers = new ArrayList<>();
         read("layers", row -> {
@@ -111,11 +115,21 @@ final class GregTechModels {
             if (machines.put(id, machine) != null) throw new IllegalArgumentException();
         });
         Map<Integer, RenderPatch[][]> sizes = new HashMap<>();
+        Map<Integer, RenderPatch[][]> plates = new HashMap<>();
         read("pipes", row -> {
             int id = Integer.parseInt(row[0]);
-            GregTechPipe pipe = new GregTechPipe(row, stacks, factory, sizes);
+            GregTechPipe pipe = new GregTechPipe(row, stacks, factory, sizes, plates);
             if (!row[1].equals(metaName.apply(id))) return;
             if (machines.containsKey(id) || pipes.put(id, pipe) != null) throw new IllegalArgumentException();
+        });
+        Map<String, Integer> items = new HashMap<>();
+        read("covers", row -> {
+            int meta = Integer.parseInt(row[1]);
+            if (meta < 0 || meta >= 32767) throw new IllegalArgumentException();
+            GregTechCover cover = new GregTechCover(row, stacks);
+            int item = items.computeIfAbsent(row[0], itemId::applyAsInt);
+            if (item <= 0) return;
+            if (covers.put(item | meta << 16, cover) != null) throw new IllegalArgumentException();
         });
     }
 
@@ -124,6 +138,28 @@ final class GregTechModels {
     }
 
     CustomRendererData get(int id, MapDataContext context, int[] dyes) {
+        CustomRendererData base = uncovered(id, context, dyes);
+        if (base == null) return null;
+        Object saved = context.getBlockTileEntityField("gt.covers");
+        if (!(saved instanceof List)) return base;
+        GregTechCover[] sides = null;
+        for (Object entry : (List<?>) saved) {
+            if (!(entry instanceof Map)) continue;
+            Map<?, ?> tag = (Map<?, ?>) entry;
+            Object side = tag.get("s");
+            if (!(side instanceof Byte)) continue;
+            int face = (Byte) side;
+            GregTechCover cover = covers.get(tag.get("id"));
+            if (face < 0 || face >= 6 || cover == null) continue;
+            if (sides == null) sides = new GregTechCover[6];
+            sides[face] = cover;
+        }
+        if (sides == null) return base;
+        GregTechPipe pipe = pipes.get(id);
+        return pipe == null ? GregTechCover.overlay(base, sides, false) : pipe.cover(base, sides, context);
+    }
+
+    private CustomRendererData uncovered(int id, MapDataContext context, int[] dyes) {
         Machine machine = machines.get(id);
         if (machine == null) {
             GregTechPipe pipe = pipes.get(id);
@@ -165,7 +201,7 @@ final class GregTechModels {
         return objectToInt(context.getBlockTileEntityField(page), 0) << 7 | (objectToInt(index, 0) & 127);
     }
 
-    private static int[] indices(String list, int limit) {
+    static int[] indices(String list, int limit) {
         int[] ids = Arrays.stream(list.split(",", -1)).mapToInt(Integer::parseInt).toArray();
         for (int id : ids) if (id < 0 || id >= limit) throw new IllegalArgumentException();
         return ids;

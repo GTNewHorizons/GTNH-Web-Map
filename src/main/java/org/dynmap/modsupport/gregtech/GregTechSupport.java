@@ -9,6 +9,7 @@ import gregtech.api.interfaces.metatileentity.IMetaTileEntity;
 import gregtech.common.render.GTCopiedBlockTextureRender;
 import net.minecraft.block.Block;
 import net.minecraft.command.ICommandSender;
+import net.minecraft.item.Item;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ChatComponentText;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -42,7 +43,8 @@ public class GregTechSupport {
     public void loadMachineModels() {
         IMetaTileEntity[] registry = GregTechAPI.METATILEENTITIES;
         models = new GregTechModels(HDBlockModels.getPatchDefinitionFactory(),
-            id -> id >= 0 && id < registry.length && registry[id] != null ? registry[id].getMetaName() : null, MachineTexture::load);
+            id -> id >= 0 && id < registry.length && registry[id] != null ? registry[id].getMetaName() : null,
+            name -> Item.getIdFromItem((Item) Item.itemRegistry.getObject(name)), MachineTexture::load);
     }
 
     public int[][] validHatchBaseBlocks = new int[65536][];

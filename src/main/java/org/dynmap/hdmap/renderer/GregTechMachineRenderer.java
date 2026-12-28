@@ -276,7 +276,7 @@ public class GregTechMachineRenderer extends CustomRenderer {
     }
 
 
-    static String[] nbtFieldsNeeded = {"id", "mID", "mColor", "mConnections", "mFacing", "mActive", "mWorks", "mMainFacing", "mMachineBlock", "mTexturePage", "texturePage", "textureIndex"};
+    static String[] nbtFieldsNeeded = {"id", "mID", "mColor", "mConnections", "mFacing", "mActive", "mWorks", "mMainFacing", "mMachineBlock", "mTexturePage", "texturePage", "textureIndex", "gt.covers"};
 
     @Override
     public String[] getTileEntityFieldsNeeded() {
