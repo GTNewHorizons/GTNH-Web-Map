@@ -5,6 +5,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import java.io.IOException;
@@ -18,6 +20,8 @@ import java.util.Map;
 
 import org.dynmap.renderer.CustomRendererData;
 import org.dynmap.renderer.MapDataContext;
+import org.dynmap.renderer.RenderPatch;
+import org.dynmap.utils.PatchDefinition;
 import org.dynmap.utils.PatchDefinitionFactory;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -30,9 +34,11 @@ public class GregTechModelsTest {
 
     @BeforeClass
     public static void load() throws IOException {
-        for (String line : Files.readAllLines(TABLES.resolve("machines.txt"))) {
-            String[] row = line.split("\t");
-            assertNull(names.put(Integer.parseInt(row[0]), row[1]));
+        for (String table : new String[] { "machines.txt", "pipes.txt" }) {
+            for (String line : Files.readAllLines(TABLES.resolve(table))) {
+                String[] row = line.split("\t");
+                assertNull(names.put(Integer.parseInt(row[0]), row[1]));
+            }
         }
         models = new GregTechModels(new PatchDefinitionFactory(), names::get, (flags, resource) -> {
             int tile = MachineTexture.load(flags, resource);
@@ -70,6 +76,7 @@ public class GregTechModelsTest {
     public void reassignedIdDoesNotUseTheCapture() {
         GregTechModels changed = new GregTechModels(new PatchDefinitionFactory(), id -> "different.machine", (flags, resource) -> 0);
         assertNull(changed.get(50, context("mFacing", 2), null));
+        assertNull(changed.get(1206, context("mConnections", 5), null));
     }
 
     @Test
@@ -94,6 +101,77 @@ public class GregTechModelsTest {
                 }
             }
         }
+    }
+
+    @Test
+    public void capturedPipesShareMeshesAndKeepUnpaintedOverlays() {
+        CustomRendererData cable = draw(1206, "mConnections", 5);
+        assertArrayEquals(new String[] { "dye wire", "dye INSULATION_TINY" }, face(cable, 0));
+        assertArrayEquals(new String[] { "dye INSULATION_FULL" }, face(cable, 1));
+        CustomRendererData copper = draw(5110, "mConnections", 5, "mColor", (byte) 1);
+        assertSame(cable.getCustomMesh(), copper.getCustomMesh());
+        assertArrayEquals(new String[] { "dye pipeTiny" }, face(copper, 2));
+        assertArrayEquals(new String[] { "dye pipeSide" }, face(copper, 3));
+        assertEquals(0x202020, copper.getCustomColorMultiplier(2, 0).getColorMultiplier(null));
+        assertArrayEquals(new String[] { "dye pipeTiny", "plain PIPE_RESTRICTOR" }, face(draw(5594, "mColor", 1), 0));
+        assertEquals(0xff5050fa, draw(1200, "mColor", 17).getCustomColorMultiplier(0, 0).getColorMultiplier(null));
+        assertEquals(0xff000000, draw(4976).getCustomColorMultiplier(0, 0).getColorMultiplier(null));
+        assertSame(draw(5115).getCustomMesh(), draw(5115, "mConnections", 63).getCustomMesh());
+    }
+
+    @Test
+    public void pipeMasksSelectTheExposedFacesAndBothEndsOfASingleConnection() {
+        GregTechPipe pipe = pipe("250\t0\t1\t404040\t5050fa");
+        for (int mask = 0; mask < 64; mask++) {
+            CustomRendererData data = pipe.get(context("mConnections", (byte) mask), 0, null);
+            int count = Integer.bitCount(mask);
+            boolean straight = mask == 3 || mask == 12 || mask == 48;
+            assertEquals(straight ? 6 : 6 + 4 * count, data.getCustomMesh().length);
+            for (int face = 0; face < 6; face++) {
+                boolean end = count == 0 || (mask & (1 << face)) != 0 || (count == 1 && Integer.numberOfTrailingZeros(mask) / 2 == face / 2);
+                assertArrayEquals(end ? new int[] { 11, 12 } : new int[] { 10 },
+                    data.getCustomTextureMapper().getTextureLayersForPatchId(face));
+            }
+        }
+        assertSame(pipe.get(context("mConnections", (byte) -1), 0, null).getCustomMesh(),
+            pipe.get(context("mConnections", 63), 0, null).getCustomMesh());
+    }
+
+    @Test
+    public void paintReplacesInsulationButLeavesTheConductorAlone() {
+        GregTechPipe cable = pipe("250\t0\t1\t404040\t5050fa");
+        MapDataContext down = context("mConnections", (byte) 1);
+        CustomRendererData bare = cable.get(down, 0, null);
+        assertEquals(0xff404040, bare.getCustomColorMultiplier(2, 0).getColorMultiplier(null));
+        CustomRendererData painted = cable.get(down, 1, new int[] { 0x202020 });
+        assertEquals(0xff5050fa, painted.getCustomColorMultiplier(0, 0).getColorMultiplier(null));
+        assertEquals(0x202020, painted.getCustomColorMultiplier(0, 1).getColorMultiplier(null));
+        assertEquals(0x202020, painted.getCustomColorMultiplier(2, 0).getColorMultiplier(null));
+    }
+
+    @Test
+    public void westArmMirrorsBottomTextureWithinItsOwnBounds() {
+        GregTechPipe pipe = pipe("250\t0\t1\t404040\t5050fa");
+        RenderPatch[] mesh = pipe.get(context("mConnections", 16), 0, null).getCustomMesh();
+        PatchDefinition bottom = (PatchDefinition) Arrays.stream(mesh)
+            .filter(p -> p.getTextureIndex() == 0 && ((PatchDefinition) p).umin == 0).findFirst().get();
+        assertEquals(0.375, bottom.y0, 0);
+        assertEquals(0.375, bottom.umax, 0);
+        assertEquals(0.375, bottom.x0, 0);
+        assertEquals(-0.625, bottom.xu, 0);
+    }
+
+    @Test
+    public void invalidPipeRowsAreRejected() {
+        for (String row : new String[] { "0\t0\t1\tffffff", "1001\t0\t1\tffffff", "250\t0\t2\tffffff",
+            "250\t0\t1\tfff", "250\t0\t0\t404040\t5050fa", "250\t0\t1" }) {
+            assertThrows(row, IllegalArgumentException.class, () -> pipe(row));
+        }
+    }
+
+    private static GregTechPipe pipe(String fields) {
+        return new GregTechPipe(("1\tpipe\t" + fields).split("\t"), Arrays.asList(new int[][] { { 10 } },
+            new int[][] { { 11, 12 } }), new PatchDefinitionFactory(), new HashMap<>());
     }
 
     private static String[] face(CustomRendererData data, int face) {
