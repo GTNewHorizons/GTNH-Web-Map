@@ -22,6 +22,9 @@ patch:id=VertX00625,Ox=0.0625,Oy=0.0,Oz=0.0,Ux=0.0625,Uy=0.0,Uz=1.0,Vx=0.0625,Vy
 patch:id=HorizY100ZTop,Ox=0.0,Oy=1.0,Oz=0.0,Ux=1.0,Uy=1.0,Uz=0.0,Vx=0.0,Vy=1.0,Vz=1.0,visibility=bottom
 
 
+# %BiblioPaintPress:* (BiblioPaintPress), render=(CUSTOM), opaque=false,cls=jds.bibliocraft.blocks.BlockPaintPress
+customblock:id=%BiblioPaintPress,data=0,class=org.dynmap.hdmap.renderer.CapturedTileRenderer,fields=angle,family=BiblioCraft-BiblioPaintPress
+
 # %tile.BiblioFramedChest:* (tile.BiblioFramedChest), render=(CUSTOM), opaque=false,cls=jds.bibliocraft.blocks.BlockFramedChest
 boxblock:id=%tile.BiblioFramedChest,xmin=0.05400000140070915,xmax=0.9459999799728394,ymin=0.0,ymax=0.8659999966621399,zmin=0.05400000140070915,zmax=0.9459999799728394,data=*
 
