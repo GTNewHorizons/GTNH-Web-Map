@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.dynmap.hdmap.PatchSpill.Reach;
 import org.dynmap.renderer.CustomRenderer;
 import org.dynmap.renderer.MapDataContext;
 import org.dynmap.renderer.RenderPatch;
@@ -33,12 +34,13 @@ import org.dynmap.renderer.RenderPatchFactory.SideVisible;
  */
 public final class CapturedTileRenderer extends CustomRenderer {
     private static final int COLUMNS = 19;
-    private static final Map<String, Map<String, RenderPatch[]>> FAMILIES = new ConcurrentHashMap<>();
+    private static final Map<String, Map<String, Reach>> FAMILIES = new ConcurrentHashMap<>();
 
     private String[] fields;
-    private Map<String, RenderPatch[]> models;
-    private RenderPatch[] fallback;
+    private Map<String, Reach> models;
+    private Reach fallback;
     private int maxPatches;
+    private int maxReach;
 
     @Override
     public boolean initializeRenderer(RenderPatchFactory factory, int blockId, int dataMask, Map<String, String> args) {
@@ -46,11 +48,19 @@ public final class CapturedTileRenderer extends CustomRenderer {
         String family = args.get("family");
         if (family == null || !args.containsKey("fields")) return false;
         fields = args.get("fields").split("/");
-        Map<String, RenderPatch[]> named = FAMILIES.computeIfAbsent(family, name -> load(name, factory));
+        Map<String, Reach> named = FAMILIES.computeIfAbsent(family, name -> load(name, factory));
         models = named;
         fallback = named.values().iterator().next();
-        for (RenderPatch[] model : named.values()) maxPatches = Math.max(maxPatches, model.length);
+        for (Reach model : named.values()) {
+            maxPatches = Math.max(maxPatches, model.patches.length);
+            maxReach = Math.max(maxReach, model.distance());
+        }
         return true;
+    }
+
+    @Override
+    public int getMaximumReach() {
+        return maxReach;
     }
 
     /** Return the largest number of patches a ray can hit, which sizes the hit buffers of the raytracer. */
@@ -66,6 +76,11 @@ public final class CapturedTileRenderer extends CustomRenderer {
 
     @Override
     public RenderPatch[] getRenderPatchList(MapDataContext context) {
+        return getReach(context).patches;
+    }
+
+    @Override
+    public Reach getReach(MapDataContext context) {
         StringBuilder pose = new StringBuilder();
         for (String field : fields) {
             Object value = context.getBlockTileEntityField(field);
@@ -75,7 +90,7 @@ public final class CapturedTileRenderer extends CustomRenderer {
         return models.getOrDefault(pose.toString(), fallback);
     }
 
-    private static Map<String, RenderPatch[]> load(String family, RenderPatchFactory factory) {
+    private static Map<String, Reach> load(String family, RenderPatchFactory factory) {
         String path = "/assets/gwm/tiles/" + family + ".txt";
         InputStream file = CapturedTileRenderer.class.getResourceAsStream(path);
         if (file == null) throw new IllegalArgumentException("Missing " + path);
@@ -90,8 +105,8 @@ public final class CapturedTileRenderer extends CustomRenderer {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        Map<String, RenderPatch[]> models = new LinkedHashMap<>();
-        patches.forEach((pose, list) -> models.put(pose, list.toArray(new RenderPatch[0])));
+        Map<String, Reach> models = new LinkedHashMap<>();
+        patches.forEach((pose, list) -> models.put(pose, new Reach(list.toArray(new RenderPatch[0]))));
         return models;
     }
 

@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
 import java.util.zip.ZipFile;
@@ -48,6 +49,8 @@ public class HDBlockModels {
     private static final Map<Integer, String> blockNames = new HashMap<>();
     private static PatchDefinitionFactory pdf = new PatchDefinitionFactory();
     private static BitSet customModelsRequestingTileData = new BitSet(); // Index by 16*id + data
+    private static volatile CustomRenderer[][] reaches; // Index by id and data, built on first use
+    private static int maxReach;
     private static BitSet changeIgnoredBlocks = new BitSet();   // Index by 16*id + data
     private static HashSet<String> loadedmods = new HashSet<String>();
 
@@ -68,6 +71,49 @@ public class HDBlockModels {
 
     public static final int getMaxPatchCount() { return max_patches; }
     public static final PatchDefinitionFactory getPatchDefinitionFactory() { return pdf; }
+
+    /** Return a renderer only if some pose can leave the block. */
+    public static CustomRenderer getSpillRenderer(int id, int data) {
+        return getSpillRenderer(reaches(), id, data);
+    }
+
+    private static CustomRenderer getSpillRenderer(CustomRenderer[][] table, int id, int data) {
+        CustomRenderer[] states = id > 0 && id < table.length ? table[id] : null;
+        return states == null ? null : states[data & 15];
+    }
+
+    /** Collect candidate positions in a section with one read of the volatile renderer table. */
+    public static void collectSpillingBlocks(int[] ids, short[] data, int offset, IntStream.Builder found) {
+        CustomRenderer[][] table = reaches();
+        for (int i = 0; i < ids.length; i++) {
+            if (getSpillRenderer(table, ids[i], data[i]) != null) found.add(offset + i);
+        }
+    }
+
+    private static CustomRenderer[][] reaches() {
+        CustomRenderer[][] table = reaches;
+        if (table != null) return table;
+        table = new CustomRenderer[BLOCKTABLELEN][];
+        int maximum = 0;
+        for (Map.Entry<Integer, HDBlockModel> entry : models_by_id_data.entrySet()) {
+            if (!(entry.getValue() instanceof CustomBlockModel)) continue;
+            CustomRenderer renderer = ((CustomBlockModel) entry.getValue()).render;
+            if (renderer == null || renderer.getMaximumReach() <= 0) continue;
+            int id = entry.getKey() >> 4;
+            if (table[id] == null) table[id] = new CustomRenderer[16];
+            table[id][entry.getKey() & 15] = renderer;
+            maximum = Math.max(maximum, renderer.getMaximumReach());
+        }
+        maxReach = maximum;
+        reaches = table;
+        return table;
+    }
+
+    /** Get the largest distance in blocks at which a model can still appear. */
+    static int getMaxReach() {
+        reaches();
+        return maxReach;
+    }
 
     static String describeBlock(int id, int data) {
         String details = "blockid=" + id + ":" + data + ", block=" + blockNames.getOrDefault(id, "unknown");
@@ -615,6 +661,7 @@ public class HDBlockModels {
         // Avoid querying the live Forge registry from render threads
         blockNames.clear();
         core.getBlockIDMap().forEach((name, id) -> blockNames.put(id, name));
+        reaches = null;
         /* Reset scaled models by scale cache */
         scaled_models_by_scale.clear();
         /* Reset change-ignored flags */
@@ -751,7 +798,7 @@ public class HDBlockModels {
      * Load models from file
      * @param core 
      */
-    private static void loadModelFile(InputStream in, String fname, ConfigurationNode config, DynmapCore core, String blockset) {
+    static void loadModelFile(InputStream in, String fname, ConfigurationNode config, DynmapCore core, String blockset) {
         LineNumberReader rdr = null;
         int cnt = 0;
         boolean need_mod_cfg = false;

@@ -1,6 +1,7 @@
 package org.dynmap.utils;
 
 import org.dynmap.DynmapWorld;
+import org.dynmap.hdmap.PatchSpill;
 
 public abstract class MapChunkCache {
     public enum HiddenChunkStyle {
@@ -80,6 +81,10 @@ public abstract class MapChunkCache {
      * @return iterator
      */
     public abstract MapIterator getIterator(int x, int y, int z);
+    /** Index the loaded blocks whose patches reach into other cells, or null when there are none. */
+    public PatchSpill createPatchSpill(MapIterator iter) {
+        return null;
+    }
     /**
      * Set hidden chunk style (default is FILL_AIR)
      * @param style - hide style
