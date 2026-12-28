@@ -119,6 +119,10 @@ final class GregTechModels {
         });
     }
 
+    boolean contains(int id) {
+        return machines.containsKey(id) || pipes.containsKey(id);
+    }
+
     CustomRendererData get(int id, MapDataContext context, int[] dyes) {
         Machine machine = machines.get(id);
         if (machine == null) {

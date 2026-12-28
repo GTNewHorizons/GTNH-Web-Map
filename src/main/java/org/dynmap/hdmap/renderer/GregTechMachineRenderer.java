@@ -16,18 +16,10 @@ import org.dynmap.renderer.RenderPatchFactory;
 import java.util.ArrayList;
 import java.util.Map;
 
-public class GregTechMachineRenderer extends PipeRendererBase {
+public class GregTechMachineRenderer extends CustomRenderer {
 
     private static final int fullBlockPatchList[] = { 0, 1, 4, 5, 2, 3 };
     private RenderPatch[] fullBlock;
-    RenderPatch[][] pipes125;
-    RenderPatch[][] pipes250;
-    RenderPatch[][] pipes375;
-    RenderPatch[][] pipes500;
-    RenderPatch[][] pipes600;
-    RenderPatch[][] pipes625;
-    RenderPatch[][] pipes750;
-    RenderPatch[][] pipes875;
 
     static int[] dyeColors = new int[16];
 
@@ -35,15 +27,6 @@ public class GregTechMachineRenderer extends PipeRendererBase {
     public boolean initializeRenderer(RenderPatchFactory rpf, int blkid, int blockdatamask, Map<String, String> custparm) {
         if (!super.initializeRenderer(rpf, blkid, blockdatamask, custparm))
             return false;
-
-        pipes125 = generateSingleSize(rpf, 0.125 /2, 0, 0, 0);
-        pipes250 = generateSingleSize(rpf, 0.250 /2, 0, 0, 0);
-        pipes375 = generateSingleSize(rpf, 0.375 /2, 0, 0, 0);
-        pipes500 = generateSingleSize(rpf, 0.500 /2, 0, 0, 0);
-        pipes600 = generateSingleSize(rpf, 0.600 /2, 0, 0, 0);
-        pipes625 = generateSingleSize(rpf, 0.625 /2, 0, 0, 0);
-        pipes750 = generateSingleSize(rpf, 0.750 /2, 0, 0, 0);
-        pipes875 = generateSingleSize(rpf, 0.875 /2, 0, 0, 0);
 
         ArrayList<RenderPatch> list = new ArrayList<RenderPatch>();
         CustomRenderer.addBox(rpf, list, 0, 1, 0, 1,0, 1, fullBlockPatchList);
@@ -60,7 +43,6 @@ public class GregTechMachineRenderer extends PipeRendererBase {
     @Override
     public CustomRendererData getRenderData(MapDataContext mapDataCtx) {
 
-        int version = 0;
         Object typeIdObj = mapDataCtx.getBlockTileEntityField("mID");
 
         if(typeIdObj instanceof Integer) {
@@ -71,61 +53,15 @@ public class GregTechMachineRenderer extends PipeRendererBase {
             int mColor = GWM_Util.objectToInt(mapDataCtx.getBlockTileEntityField("mColor"),0);
 
             if (entry != null) {
-                if (entry.type == GregTechSupport.MteType.Cable || entry.type == GregTechSupport.MteType.Wire || entry.type == GregTechSupport.MteType.Frame || entry.type == GregTechSupport.MteType.Pipe) {
-                    Object connections = mapDataCtx.getBlockTileEntityField("mConnections");
-                    RenderPatch[][] patchSetToUse = pipes375;
+                Object tmpActive = mapDataCtx.getBlockTileEntityField("mActive");
+                Object tmpFacing = mapDataCtx.getBlockTileEntityField("mFacing");
+                Object tmpMainFacing = mapDataCtx.getBlockTileEntityField("mMainFacing");
+                boolean active = tmpActive != null && ((Byte) tmpActive).byteValue() != 0;
+                int facing = tmpFacing instanceof Short ? ((Short) tmpFacing).shortValue() : ForgeDirection.NORTH.ordinal();
+                int mainFacing = tmpMainFacing instanceof Integer ? ((Integer) tmpMainFacing).intValue() : ForgeDirection.EAST.ordinal();
 
-                    BasicMachineTextureAndColor pipeTexturesAndColorsThing = new BasicMachineTextureAndColor(typeId, mapDataCtx, false, -1, -1, mColor);
-                    int thickness = entry.thickness;
-
-                    switch (thickness) {
-                        case 125:
-                            patchSetToUse = pipes125;
-                            break;
-                        case 250:
-                            patchSetToUse = pipes250;
-                            break;
-                        case 375:
-                            patchSetToUse = pipes375;
-                            break;
-                        case 500:
-                            patchSetToUse = pipes500;
-                            break;
-                        case 600:
-                            patchSetToUse = pipes600;
-                            break;
-                        case 625:
-                            patchSetToUse = pipes625;
-                            break;
-                        case 750:
-                            patchSetToUse = pipes750;
-                            break;
-                        case 875:
-                            patchSetToUse = pipes875;
-                            break;
-                        case 1000:
-                            return new CustomRendererData(fullBlock, pipeTexturesAndColorsThing, pipeTexturesAndColorsThing);
-                        default:
-                            patchSetToUse = pipes250;
-                            break;
-
-                    }
-                    if (connections instanceof Byte) {
-                        version = ((Byte) connections).byteValue();
-                    }
-
-                    return new CustomRendererData(patchSetToUse[version], pipeTexturesAndColorsThing, pipeTexturesAndColorsThing);
-                } else {
-                    Object tmpActive = mapDataCtx.getBlockTileEntityField("mActive");
-                    Object tmpFacing = mapDataCtx.getBlockTileEntityField("mFacing");
-                    Object tmpMainFacing = mapDataCtx.getBlockTileEntityField("mMainFacing");
-                    boolean active = tmpActive != null && ((Byte) tmpActive).byteValue() != 0;
-                    int facing = tmpFacing instanceof Short ? ((Short) tmpFacing).shortValue() : ForgeDirection.NORTH.ordinal();
-                    int mainFacing = tmpMainFacing instanceof Integer ? ((Integer) tmpMainFacing).intValue() : ForgeDirection.EAST.ordinal();
-
-                    BasicMachineTextureAndColor bmtac = new BasicMachineTextureAndColor(typeId, mapDataCtx, active, facing, mainFacing, mColor);
-                    return new CustomRendererData(fullBlock, bmtac, bmtac);
-                }
+                BasicMachineTextureAndColor bmtac = new BasicMachineTextureAndColor(typeId, mapDataCtx, active, facing, mainFacing, mColor);
+                return new CustomRendererData(fullBlock, bmtac, bmtac);
             }
         }
         return new CustomRendererData(fullBlock, null, null);
@@ -133,14 +69,14 @@ public class GregTechMachineRenderer extends PipeRendererBase {
 
     @Override
     public RenderPatch[] getRenderPatchList(MapDataContext mapDataCtx) {
-        return super.getRenderPatchList(mapDataCtx);
+        return new RenderPatch[0];
     }
     class BasicMachineTextureAndColor extends CustomColorMultiplier implements CustomTextureMapper
     {
         int[][] texturesToUse = new int[6][1];
         int colorMul = 0xFFFFFF;
         GregTechSupport.IconSet baseSet;
-        int baseTex, baseTex2;
+        int baseTex;
         public BasicMachineTextureAndColor(int typeId, MapDataContext mapDataCtx, boolean active, int outputFacing, int mainFacing, int mColor){
             GregTechSupport.MetaTileEntityEntry entry = GregTechSupport.INSTANCE.getMTEEntre(typeId);
 
@@ -150,7 +86,6 @@ public class GregTechMachineRenderer extends PipeRendererBase {
                 baseSet = entry.baseTextureSet;
                 GregTechSupport.IconSet iconSet = entry.icons;
                 baseTex = entry.baseTexture;
-                baseTex2 = entry.baseTexture2;
                 if(active){
                     iconSet = entry.activeIcons == null ? entry.icons : entry.activeIcons;
                 }
@@ -283,10 +218,7 @@ public class GregTechMachineRenderer extends PipeRendererBase {
                                     break;
                             }
                         } else {
-                            if(baseTex2 != -1)
-                                texturesToUse[dir.ordinal()] = new int[]{baseTex, baseTex2};
-                            else
-                                texturesToUse[dir.ordinal()] = new int[]{baseTex};
+                            texturesToUse[dir.ordinal()] = new int[]{baseTex};
                         }
                     }
                 }
