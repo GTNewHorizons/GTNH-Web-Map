@@ -69,7 +69,7 @@ public class IsoHDPerspectiveTest {
         config.put("azimuth", 180.0);
         config.put("inclination", 90.0);
         config.put("scale", 4);
-        return new IsoHDPerspective(new DynmapCore(), config).new OurPerspectiveState(world(), false, 0);
+        return new IsoHDPerspective(new DynmapCore(), config).new OurPerspectiveState(world(), null, false, 0);
     }
 
     /** One lamp in the air. The sky light of a block equals its Y coordinate. */
