@@ -31,7 +31,7 @@ import cpw.mods.fml.relauncher.Side;
 import org.dynmap.forge.integration.ForgeChunkLoaderMarkers;
 import org.dynmap.forge.integration.ServerUtilitiesClaimedChunksMarkers;
 
-@Mod(modid = "Dynmap", name = "Dynmap", version = Tags.GRADLETOKEN_VERSION)
+@Mod(modid = "Dynmap", name = "Dynmap", version = Tags.GRADLETOKEN_VERSION, dependencies = "after:palettized@[0.1.2,);")
 public class DynmapMod
 {
     // The instance of your mod that Forge uses.
