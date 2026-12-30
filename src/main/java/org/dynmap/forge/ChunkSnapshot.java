@@ -1,9 +1,14 @@
 package org.dynmap.forge;
 
+import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
 import org.dynmap.Log;
+
+import com.armisael.palettized.api.PalettizedChunks;
+import com.armisael.palettized.api.PalettizedSections;
+import com.armisael.palettized.api.SectionData;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -126,6 +131,10 @@ public class ChunkSnapshot
                 Log.info("Section " + (int) secnum + " above world height " + worldheight);
                 continue;
             }
+            if (sec.hasKey("Palettized")) {
+                readPalettizedSection(sec, secnum);
+                continue;
+            }
             int[] blkids = new int[BLOCKS_PER_SECTION];
             this.blockids[secnum] = blkids;
             int len = BLOCKS_PER_SECTION;
@@ -229,7 +238,9 @@ public class ChunkSnapshot
             this.empty[secnum] = false;
         }
         /* Get biome data */
-        if (nbt.hasKey("Biomes")) {
+        if (nbt.hasKey("PalettizedBiomes")) {
+            this.biome = readPalettizedBiomes(nbt);
+        } else if (nbt.hasKey("Biomes")) {
             byte[] biomes8 = nbt.getByteArray("Biomes");
             short[] biomes16 = new short[biomes8.length];
             if (biomes8 != null && biomes8.length > 0) {
@@ -250,6 +261,39 @@ public class ChunkSnapshot
         }
     }
     
+    private void readPalettizedSection(NBTTagCompound sec, int secnum) {
+        try {
+            SectionData data = PalettizedSections.readSectionData(sec);
+            int[] metadata = data.getMetadata();
+            byte[] skyLight = data.getSkyLight();
+            short[] blkdata = new short[BLOCKS_PER_SECTION];
+            for (int i = 0; i < blkdata.length; i++) {
+                blkdata[i] = (short) metadata[i];
+            }
+            this.blockids[secnum] = data.getBlockIds();
+            this.blockdata16[secnum] = blkdata;
+            this.emitlight[secnum] = data.getBlockLight();
+            // vanilla saves a dark SkyLight tag in a world without sky
+            this.skylight[secnum] = skyLight != null ? skyLight : emptyHalfByteData;
+            this.empty[secnum] = false;
+        } catch (IOException e) {
+            Log.warning(String.format("Damaged section %d in chunk %d,%d", secnum, x, z), e);
+        }
+    }
+
+    private short[] readPalettizedBiomes(NBTTagCompound nbt) {
+        short[] biomes16 = new short[COLUMNS_PER_CHUNK];
+        try {
+            int[] biomes = PalettizedChunks.readBiomes(nbt);
+            for (int i = 0; i < biomes16.length; i++) {
+                biomes16[i] = (short) biomes[i];
+            }
+        } catch (IOException e) {
+            Log.warning(String.format("Damaged biomes in chunk %d,%d", x, z), e);
+        }
+        return biomes16;
+    }
+
     private static byte[] getValueArray(NibbleArray na) {
         if(getvalarray != null) {
             try {

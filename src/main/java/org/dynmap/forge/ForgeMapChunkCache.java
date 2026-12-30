@@ -49,6 +49,10 @@ import org.dynmap.utils.MapIterator;
 import org.dynmap.utils.BlockStep;
 import org.dynmap.utils.VisibilityLimit;
 
+import com.armisael.palettized.api.PalettizedChunks;
+
+import cpw.mods.fml.common.Loader;
+
 /**
  * Container for managing chunks - dependent upon using chunk snapshots, since rendering is off server thread
  */
@@ -1244,7 +1248,10 @@ public class ForgeMapChunkCache extends MapChunkCache
                 }
             }
 
-            if (rslt == null) {
+            if (rslt == null && Loader.isModLoaded("palettized")) {
+                rslt = PalettizedChunks.readChunk(acl.chunkSaveLocation, x, z);
+            }
+            else if (rslt == null) {
                 try (DataInputStream str = RegionFileCache.getChunkInputStream(acl.chunkSaveLocation, x, z)) {
                     if (str == null) {
                         return null;
