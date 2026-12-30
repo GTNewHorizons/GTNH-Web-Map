@@ -18,10 +18,12 @@ import org.dynmap.renderer.RenderPatchFactory.SideVisible;
 
 final class GregTechPipe {
     private final RenderPatch[][] meshes;
+    private final RenderPatch[][] plates;
     private final int[] side, end;
     private final SimpleColorMultiplier tint, core;
 
-    GregTechPipe(String[] row, List<int[][]> stacks, RenderPatchFactory factory, Map<Integer, RenderPatch[][]> sizes) {
+    GregTechPipe(String[] row, List<int[][]> stacks, RenderPatchFactory factory, Map<Integer, RenderPatch[][]> sizes,
+        Map<Integer, RenderPatch[][]> plateSizes) {
         if (row.length != 6 && row.length != 7) throw new IllegalArgumentException();
         int width = Integer.parseInt(row[2]);
         if (width <= 0 || width > 1000) throw new IllegalArgumentException();
@@ -31,6 +33,7 @@ final class GregTechPipe {
         core = row.length == 7 ? color(row[6]) : null;
         if (core != null && end.length != 2) throw new IllegalArgumentException();
         meshes = sizes.computeIfAbsent(width, w -> meshes(factory, w));
+        plates = width == 1000 ? null : plateSizes.computeIfAbsent(width, w -> plates(factory, w));
     }
 
     private static int[] stack(List<int[][]> stacks, String value) {
@@ -41,7 +44,7 @@ final class GregTechPipe {
         return stack[0];
     }
 
-    private static SimpleColorMultiplier color(String rgb) {
+    static SimpleColorMultiplier color(String rgb) {
         if (!rgb.matches("[0-9a-f]{6}")) throw new IllegalArgumentException();
         // TexturePack treats zero as no multiplier, so keep black opaque
         return new SimpleColorMultiplier(0xff000000 | Integer.parseInt(rgb, 16));
@@ -63,6 +66,54 @@ final class GregTechPipe {
     private int[] layers(int mask, int face) {
         // BaseMetaPipeEntity.getTextureUncovered treats a single connection as a pair for textures only
         return mask == 0 || (mask & (1 << face)) != 0 || mask == (1 << (face ^ 1)) ? end : side;
+    }
+
+    CustomRendererData cover(CustomRendererData base, GregTechCover[] covers, MapDataContext context) {
+        if (plates == null) return GregTechCover.overlay(base, covers, true);
+        int mask = objectToInt(context.getBlockTileEntityField("mConnections"), 0);
+        List<RenderPatch> mesh = new ArrayList<>(Arrays.asList(base.getCustomMesh()));
+        for (int s = 0; s < 6; s++) {
+            if (covers[s] == null) continue;
+            RenderPatch[] plate = plates[s];
+            for (int f = 0; f < 6; f++) {
+                if (f / 2 != s / 2 && covers[f] == null) mesh.add(plate[f]);
+            }
+            mesh.add(plate[s ^ 1]);
+            if ((mask & (1 << s)) == 0) mesh.add(plate[s]);
+            else for (int i = 6; i < 10; i++) mesh.add(plate[i]);
+        }
+        return new CustomRendererData(mesh.toArray(new RenderPatch[0]), null, id -> id < 6
+            ? base.getCustomTextureMapper().getTextureLayersForPatchId(id) : covers[id / 6 - 1].pipe[id % 6]) {
+            @Override
+            public CustomColorMultiplier getCustomColorMultiplier(int id, int layer) {
+                return id < 6 ? base.getCustomColorMultiplier(id, layer) : covers[id / 6 - 1].tint;
+            }
+        };
+    }
+
+    private static RenderPatch[][] plates(RenderPatchFactory factory, int width) {
+        double low = (1000 - width) / 2000.0, depth = Math.min(0.125, low);
+        RenderPatch[][] plates = new RenderPatch[6][10];
+        for (int s = 0; s < 6; s++) {
+            int offset = 6 * (s + 1);
+            double[] bounds = { 0, 1, 0, 1, 0, 1 };
+            bounds[s ^ 1] = (s & 1) == 0 ? depth : 1 - depth;
+            for (int f = 0; f < 6; f++) plates[s][f] = patch(factory, bounds, f, offset + f);
+            // Two full strips and two shorter strips around the connected pipe
+            int vertical = s < 2 ? 2 : 0, horizontal = s < 4 ? 4 : 2;
+            for (int i = 0; i < 4; i++) {
+                double[] panel = bounds.clone();
+                if (i >= 2) {
+                    panel[vertical] = low;
+                    panel[vertical + 1] = 1 - low;
+                }
+                int axis = i < 2 ? vertical : horizontal;
+                if ((i & 1) == 0) panel[axis + 1] = low;
+                else panel[axis] = 1 - low;
+                plates[s][6 + i] = patch(factory, panel, s, offset + s);
+            }
+        }
+        return plates;
     }
 
     private static RenderPatch[][] meshes(RenderPatchFactory factory, int width) {
@@ -104,16 +155,18 @@ final class GregTechPipe {
     }
 
     private static RenderPatch[] box(RenderPatchFactory factory, double[] bounds) {
-        double y = bounds[0], top = bounds[1], z = bounds[2], south = bounds[3], x = bounds[4], east = bounds[5];
+        RenderPatch[] box = new RenderPatch[6];
+        for (int f = 0; f < 6; f++) box[f] = patch(factory, bounds, f, f);
+        return box;
+    }
+
+    private static RenderPatch patch(RenderPatchFactory factory, double[] bounds, int face, int texture) {
+        int horizontal = face < 4 ? 4 : 2, vertical = face < 2 ? 2 : 0;
+        double a = bounds[horizontal], b = bounds[horizontal + 1], c = bounds[vertical], d = bounds[vertical + 1];
+        double plane = bounds[face];
+        if (face != 0) return getSidePatch(factory, face, (face & 1) == 0 ? plane : 1 - plane, a, b, c, d, 0, texture);
         // The client mirrors bottom U within this box, so U = minX + maxX - X
-        double u = x + east;
-        return new RenderPatch[] {
-            factory.getPatch(u, y, 1, u - 1, y, 1, u, y, 0, x, east, 1 - south, 1 - z, SideVisible.TOP, 0),
-            getSidePatch(factory, 1, 1 - top, x, east, z, south, 0, 1),
-            getSidePatch(factory, 2, z, x, east, y, top, 0, 2),
-            getSidePatch(factory, 3, 1 - south, x, east, y, top, 0, 3),
-            getSidePatch(factory, 4, x, z, south, y, top, 0, 4),
-            getSidePatch(factory, 5, 1 - east, z, south, y, top, 0, 5)
-        };
+        double u = a + b;
+        return factory.getPatch(u, plane, 1, u - 1, plane, 1, u, plane, 0, a, b, 1 - d, 1 - c, SideVisible.TOP, texture);
     }
 }

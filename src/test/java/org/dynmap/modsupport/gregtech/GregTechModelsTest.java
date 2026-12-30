@@ -40,7 +40,8 @@ public class GregTechModelsTest {
                 assertNull(names.put(Integer.parseInt(row[0]), row[1]));
             }
         }
-        models = new GregTechModels(new PatchDefinitionFactory(), names::get, (flags, resource) -> {
+        models = new GregTechModels(new PatchDefinitionFactory(), names::get,
+            name -> name.equals("gregtech:gt.metaitem.01") ? 1234 : -1, (flags, resource) -> {
             int tile = MachineTexture.load(flags, resource);
             textures.put(tile, flags + " " + resource.substring(resource.lastIndexOf('/') + 1, resource.length() - 4));
             return tile;
@@ -74,7 +75,8 @@ public class GregTechModelsTest {
 
     @Test
     public void reassignedIdDoesNotUseTheCapture() {
-        GregTechModels changed = new GregTechModels(new PatchDefinitionFactory(), id -> "different.machine", (flags, resource) -> 0);
+        GregTechModels changed = new GregTechModels(new PatchDefinitionFactory(), id -> "different.machine",
+            name -> -1, (flags, resource) -> 0);
         assertNull(changed.get(50, context("mFacing", 2), null));
         assertNull(changed.get(1206, context("mConnections", 5), null));
     }
@@ -169,9 +171,61 @@ public class GregTechModelsTest {
         }
     }
 
+    @Test
+    public void machinePaintAndCoverTintStayOnTheirOwnLayers() {
+        CustomRendererData data = draw(1, "mFacing", 2, "mColor", 1, "gt.covers", Arrays.asList(cover(2, 17489), cover(3, 32610)));
+        assertArrayEquals(new String[] { "dye MACHINE_BRONZE_SIDE", "dye block1" }, face(data, 2));
+        assertEquals(0x202020, data.getCustomColorMultiplier(2, 0).getColorMultiplier(null));
+        assertEquals(0xffff8448, data.getCustomColorMultiplier(2, 1).getColorMultiplier(null));
+        assertArrayEquals(new String[] { "dye MACHINE_BRONZE_SIDE", "plain OVERLAY_PUMP" }, face(data, 3));
+        assertNull(data.getCustomColorMultiplier(3, 1));
+    }
+
+    @Test
+    public void pipePlateOpensOnlyAtAConnectionAndOmitsSharedEdges() {
+        CustomRendererData closed = draw(5110, "gt.covers", Arrays.asList(cover(3, 32610)));
+        assertEquals(12, closed.getCustomMesh().length);
+        assertEquals(1, patches(closed, 27));
+        assertArrayEquals(new String[] { "plain MACHINE_LV_SIDE", "plain OVERLAY_PUMP" }, face(closed, 27));
+        assertArrayEquals(new String[] { "plain MACHINE_LV_TOP", "plain OVERLAY_PUMP" }, face(closed, 25));
+        CustomRendererData open = draw(5110, "mConnections", 8, "gt.covers", Arrays.asList(cover(3, 32610), cover(1, 17489)));
+        assertEquals(4, patches(open, 27));
+        assertEquals(1, patches(open, 26));
+        assertEquals(0, patches(open, 25));
+        assertEquals(0, patches(open, 15));
+        assertEquals(0xffff8448, open.getCustomColorMultiplier(13, 0).getColorMultiplier(null));
+    }
+
+    @Test
+    public void fullWidthPipeKeepsItsMeshAndUsesThePipeCoverStack() {
+        CustomRendererData covered = draw(5115, "gt.covers", Arrays.asList(cover(1, 32610)));
+        assertSame(draw(5115).getCustomMesh(), covered.getCustomMesh());
+        assertArrayEquals(new String[] { "dye pipeQuadruple", "plain MACHINE_LV_TOP", "plain OVERLAY_PUMP" }, face(covered, 1));
+    }
+
+    @Test
+    public void absentUnknownAndMalformedCoversKeepTheBarePipe() {
+        CustomRendererData bare = draw(5110);
+        CustomRendererData ignored = draw(5110, "gt.covers", Arrays.asList(cover(3, 32577), cover(6, 32610), "bad", null));
+        assertSame(bare.getCustomMesh(), ignored.getCustomMesh());
+        assertSame(bare.getCustomTextureMapper().getTextureLayersForPatchId(3),
+            ignored.getCustomTextureMapper().getTextureLayersForPatchId(3));
+    }
+
+    private static long patches(CustomRendererData data, int id) {
+        return Arrays.stream(data.getCustomMesh()).filter(p -> p.getTextureIndex() == id).count();
+    }
+
+    private static Map<String, Object> cover(int side, int meta) {
+        Map<String, Object> tag = new HashMap<>();
+        tag.put("s", (byte) side);
+        tag.put("id", 1234 | meta << 16);
+        return tag;
+    }
+
     private static GregTechPipe pipe(String fields) {
         return new GregTechPipe(("1\tpipe\t" + fields).split("\t"), Arrays.asList(new int[][] { { 10 } },
-            new int[][] { { 11, 12 } }), new PatchDefinitionFactory(), new HashMap<>());
+            new int[][] { { 11, 12 } }), new PatchDefinitionFactory(), new HashMap<>(), new HashMap<>());
     }
 
     private static String[] face(CustomRendererData data, int face) {
