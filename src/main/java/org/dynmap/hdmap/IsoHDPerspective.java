@@ -5,8 +5,8 @@ import static org.dynmap.JSONUtils.s;
 import org.dynmap.DynmapWorld;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 
 import org.dynmap.Client;
@@ -139,6 +139,7 @@ public class IsoHDPerspective implements HDPerspective {
         BlockStep patch_step[] = new BlockStep[HDBlockModels.getMaxPatchCount()];
         int patch_id[] = new int[HDBlockModels.getMaxPatchCount()];
         PatchDefinition patch_def[] = new PatchDefinition[HDBlockModels.getMaxPatchCount()];
+        PatchSpill.Owner[] patch_owner = new PatchSpill.Owner[patch_t.length];
         PatchDefinition cur_patch_def;
         final Vector3D patch_normal = new Vector3D();
         int cur_patch = -1;
@@ -158,8 +159,12 @@ public class IsoHDPerspective implements HDPerspective {
         private final DynLongHashMap custom_meshes;
         private final DynLongHashMap custom_renderdata;
 
-        public OurPerspectiveState(MapIterator mi, boolean isnether, int scaled) {
+        private final PatchSpill spill;
+        private final PatchSpill.Owner sharedCell = new PatchSpill.Owner(0, 0, 0, null, null);
+
+        public OurPerspectiveState(MapIterator mi, PatchSpill spill, boolean isnether, int scaled) {
             mapiter = mi;
+            this.spill = spill;
             this.isnether = isnether;
             worldheight = mapiter.getWorldHeight();
             int shift;
@@ -442,30 +447,30 @@ public class IsoHDPerspective implements HDPerspective {
             boolean firststep = true;
             
             while(!raytraceSubblock(model, firststep)) {
-                boolean done = true;
-                for(int i = 0; i < shaderstate.length; i++) {
-                    if(!shaderdone[i])
-                        shaderdone[i] = shaderstate[i].processBlock(this);
-                    done = done && shaderdone[i];
-                }
-                /* If all are done, we're out */
-                if(done)
-                    return true;
-                nonairhit = true;
+                if (shade(shaderstate, shaderdone)) return true;
                 firststep = false;
             }
             return false;
         }
         
         boolean handlePatches(RenderPatch[] patches, HDShaderState[] shaderstate, boolean[] shaderdone) {
-            int hitcnt = 0;
+            int count = collectHits(patches, 0, null);
+            return count > 0 && shadeHits(count, null, shaderstate, shaderdone);
+        }
+
+        /** Add the hits of a block after the first hitcnt ones. With an owner, keep only the hits inside the shared cell. */
+        private int collectHits(RenderPatch[] patches, int hitcnt, PatchSpill.Owner owner) {
+            growHits(hitcnt + patches.length);
+            int blockX = owner == null ? x : owner.x;
+            int blockY = owner == null ? y : owner.y;
+            int blockZ = owner == null ? z : owner.z;
             /* Loop through patches : compute intercept values for each */
             for(int i = 0; i < patches.length; i++) {
                 PatchDefinition pd = (PatchDefinition)patches[i];
                 /* Compute origin of patch */
-                v0.x = (double)x + pd.x0;
-                v0.y = (double)y + pd.y0;
-                v0.z = (double)z + pd.z0;
+                v0.x = blockX + pd.x0;
+                v0.y = blockY + pd.y0;
+                v0.z = blockZ + pd.z0;
                 /* Compute cross product of direction and V vector */
                 d_cross_uv.set(direction);
                 d_cross_uv.crossProduct(pd.v);
@@ -508,7 +513,7 @@ public class IsoHDPerspective implements HDPerspective {
                 }
                 /* Compute parametric value of intercept */
                 double t = inv_det * pd.v.innerProduct(vS);
-                if (t > 0.000001) { /* We've got a hit */
+                if (t > 0.000001 && (owner == null || isInSharedCell(owner, t))) { /* We've got a hit */
 
                     double actualU = u;
                     double actualV = v;
@@ -533,6 +538,7 @@ public class IsoHDPerspective implements HDPerspective {
                     patch_v[hitcnt] = actualV;
                     patch_id[hitcnt] = pd.textureindex;
                     patch_def[hitcnt] = pd;
+                    if (owner != null) patch_owner[hitcnt] = owner;
                     if(det > 0) {
                         patch_step[hitcnt] = pd.step.opposite();
                     }
@@ -545,51 +551,127 @@ public class IsoHDPerspective implements HDPerspective {
                     hitcnt++;
                 }
             }
-            /* If no hits, we're done */
-            if(hitcnt == 0) {
-                return false;
-            }
-            BlockStep old_laststep = laststep;  /* Save last step */
-            
-            for(int i = 0; i < hitcnt; i++) {
-                /* Find closest hit (lowest parametric value) */
-                double best_t = Double.MAX_VALUE;
-                int best_patch = 0;
-                for(int j = 0; j < hitcnt; j++) {
-                    if(patch_t[j] < best_t) {
-                        best_patch = j;
-                        best_t = patch_t[j];
-                    }
+            return hitcnt;
+        }
+
+        private void growHits(int size) {
+            if (size <= patch_t.length) return;
+            patch_t = Arrays.copyOf(patch_t, size);
+            patch_u = Arrays.copyOf(patch_u, size);
+            patch_v = Arrays.copyOf(patch_v, size);
+            patch_step = Arrays.copyOf(patch_step, size);
+            patch_id = Arrays.copyOf(patch_id, size);
+            patch_def = Arrays.copyOf(patch_def, size);
+            patch_owner = Arrays.copyOf(patch_owner, size);
+        }
+
+        /** Shade the collected hits from the closest one. Return true when all shaders are done. */
+        private boolean shadeHits(int count, PatchSpill.Owner[] owners, HDShaderState[] shaderstate, boolean[] shaderdone) {
+            for (int i = 0; i < count; i++) {
+                int closest = 0;
+                for (int j = 1; j < count; j++) {
+                    if (patch_t[j] < patch_t[closest]) closest = j;
                 }
-                cur_patch = patch_id[best_patch]; /* Mark this as current patch */
-                cur_patch_u = patch_u[best_patch];
-                cur_patch_v = patch_v[best_patch];
-                cur_patch_def = patch_def[best_patch];
-                laststep = patch_step[best_patch];
-                cur_patch_t = best_t;
-                /* Process the shaders */
-                boolean done = true;
-                for(int j = 0; j < shaderstate.length; j++) {
-                    if(!shaderdone[j])
-                        shaderdone[j] = shaderstate[j].processBlock(this);
-                    done = done && shaderdone[j];
-                }
+                if (owners != null) moveTo(owners[closest]);
+                BlockStep old_laststep = laststep;
+                cur_patch = patch_id[closest];
+                cur_patch_u = patch_u[closest];
+                cur_patch_v = patch_v[closest];
+                cur_patch_def = patch_def[closest];
+                cur_patch_t = patch_t[closest];
+                laststep = patch_step[closest];
+                boolean done = shade(shaderstate, shaderdone);
                 cur_patch = -1;
                 cur_patch_def = null;
-                /* If all are done, we're out */
-                if(done) {
-                    laststep = old_laststep;
-                    return true;
-                }
-                nonairhit = true;
-                /* Now remove patch and repeat */
-                patch_t[best_patch] = Double.MAX_VALUE;
+                laststep = old_laststep;
+                if (done) return true;
+                patch_t[closest] = Double.MAX_VALUE;
             }
-            laststep = old_laststep;
-            
             return false;
         }
-        
+
+        private boolean shade(HDShaderState[] shaderstate, boolean[] shaderdone) {
+            boolean done = true;
+            for (int i = 0; i < shaderstate.length; i++) {
+                if (!shaderdone[i]) shaderdone[i] = shaderstate[i].processBlock(this);
+                done = done && shaderdone[i];
+            }
+            if (!done) nonairhit = true;
+            return done;
+        }
+
+        private RenderPatch[] getPatches() {
+            RenderPatch[] patches = scalemodels.getPatchModel(blocktypeid, blockdata, blockrenderdata);
+            if (patches != null) return patches;
+            CustomBlockModel cbm = scalemodels.getCustomBlockModel(blocktypeid, blockdata);
+            if (cbm == null) return null;
+            patches = getCustomMesh();
+            if (patches == null) {
+                CustomRendererData crd = cbm.getMeshForBlock(mapiter);
+                patches = crd.getCustomMesh();
+                setCustomMesh(patches);
+                setCustomRenderData(crd);
+            }
+            return patches;
+        }
+
+        private void moveTo(PatchSpill.Owner block) {
+            if (x == block.x && y == block.y && z == block.z) return;
+            x = block.x;
+            y = block.y;
+            z = block.z;
+            mapiter.initialize(x, y, z);
+            blocktypeid = mapiter.getBlockTypeID();
+            blockdata = mapiter.getBlockData();
+            blockrenderdata = HDBlockModels.getBlockRenderData(blocktypeid, mapiter);
+            // A ray can hit a neighboring model before visiting its block and caching its texture mapper
+            if (block != sharedCell) getPatches();
+        }
+
+        /** Visit a cell that patches of other blocks reach, or whose block has patches that leave the cell. */
+        private boolean visitSharedCell(PatchSpill.Owner owners, HDShaderState[] shaderstate, boolean[] shaderdone) {
+            blocktypeid = mapiter.getBlockTypeID();
+            if (skiptoair) {
+                if (blocktypeid != 0) return false;
+                skiptoair = false;
+            }
+            if (ignoreUntil >= 0 && y > ignoreUntil) return false;
+            blockdata = mapiter.getBlockData();
+            blockrenderdata = HDBlockModels.getBlockRenderData(blocktypeid, mapiter);
+            RenderPatch[] patches = getPatches();
+            sharedCell.x = x;
+            sharedCell.y = y;
+            sharedCell.z = z;
+            for (PatchSpill.Owner owner = owners; owner != null; owner = owner.next) {
+                if (owner.isAt(sharedCell)) {
+                    patches = owner.patches;
+                    break;
+                }
+            }
+            short[] model = patches == null ? scalemodels.getScaledModel(blocktypeid, blockdata, blockrenderdata) : null;
+            // A full block is hit where the ray enters the cell, before any patch inside
+            if (patches == null && model == null && (nonairhit || blocktypeid != 0)) {
+                subalpha = -1;
+                if (shade(shaderstate, shaderdone)) return true;
+            }
+
+            int count = patches == null ? 0 : collectHits(patches, 0, sharedCell);
+            for (PatchSpill.Owner owner = owners; owner != null; owner = owner.next) {
+                if (owner.isAt(sharedCell) || (ignoreUntil >= 0 && owner.y > ignoreUntil)) continue;
+                count = collectHits(owner.patches, count, owner);
+            }
+            boolean done = shadeHits(count, patch_owner, shaderstate, shaderdone);
+            moveTo(sharedCell);
+            // Submodels have no single distance to compare, so they are drawn behind the patches
+            return done || (model != null && (nonairhit || blocktypeid != 0) && handleSubModel(model, shaderstate, shaderdone));
+        }
+
+        private boolean isInSharedCell(PatchSpill.Owner owner, double t) {
+            return PatchSpill.cell(top.x + t * direction.x - owner.x) == sharedCell.x - owner.x
+                && PatchSpill.cell(top.y + t * direction.y - owner.y) == sharedCell.y - owner.y
+                && PatchSpill.cell(top.z + t * direction.z - owner.z) == sharedCell.z - owner.z;
+        }
+
         /**
          * Process visit of ray to block
          */
@@ -597,16 +679,16 @@ public class IsoHDPerspective implements HDPerspective {
             blocktypeid = mapiter.getBlockTypeID();
             if(skiptoair) {	/* If skipping until we see air */
                 if(blocktypeid == 0) {	/* If air, we're done */
-                	skiptoair = false;
+                    skiptoair = false;
                 }
             }
             else if(ignoreUntil >= 0 && y > ignoreUntil){
 
             }
             else if(nonairhit || (blocktypeid != 0)) {
-                blockdata = mapiter.getBlockData();  
+                blockdata = mapiter.getBlockData();
                 blockrenderdata = HDBlockModels.getBlockRenderData(blocktypeid, mapiter);
-                
+
                 RenderPatch[] patches = scalemodels.getPatchModel(blocktypeid,  blockdata,  blockrenderdata);
                 /* If no patches, see if custom model */
                 if(patches == null) {
@@ -648,7 +730,7 @@ public class IsoHDPerspective implements HDPerspective {
         }
         /* Skip empty : return false if exited */
         private final boolean raytraceSkipEmpty(MapChunkCache cache) {
-            while(cache.isEmptySection(sx, sy, sz)) {
+            while(cache.isEmptySection(sx, sy, sz) && (spill == null || spill.getSection(sx, sy, sz) == null)) {
                 /* If Y step is next best */
                 if((st_next_y <= st_next_x) && (st_next_y <= st_next_z)) {
                     sy += y_inc;
@@ -675,6 +757,7 @@ public class IsoHDPerspective implements HDPerspective {
             }
             return true;
         }
+
         /**
          * Step block iterator: false if done
          */
@@ -712,7 +795,7 @@ public class IsoHDPerspective implements HDPerspective {
         /**
          * Trace ray, based on "Voxel Tranversal along a 3D line"
          */
-        private final void raytrace(MapChunkCache cache, HDShaderState[] shaderstate, boolean[] shaderdone) {
+        void raytrace(MapChunkCache cache, HDShaderState[] shaderstate, boolean[] shaderdone) {
             /* Initialize raytrace state variables */
             raytrace_init();
 
@@ -726,14 +809,32 @@ public class IsoHDPerspective implements HDPerspective {
                 return;
             
             mapiter.initialize(x, y, z);
+            if (spill != null) {
+                raytraceWithSpill(shaderstate, shaderdone);
+                return;
+            }
             
             for (; n > 0; --n) {
-        		if (visit_block(shaderstate, shaderdone)) {
+                if (visit_block(shaderstate, shaderdone)) {
                     return;
                 }
         		if (!raytraceStepIterator()) {
         		    return;
         		}
+            }
+        }
+
+        // Keep section tracking out of the ordinary ray loop on tiles with no spilling blocks
+        private void raytraceWithSpill(HDShaderState[] shaderstate, boolean[] shaderdone) {
+            // Section initialization backs up slightly and can start in the preceding section
+            while (n > 0) {
+                int sectionX = x >> 4, sectionY = y >> 4, sectionZ = z >> 4;
+                PatchSpill.Owner[] section = spill.getSection(sectionX, sectionY, sectionZ);
+                do {
+                    PatchSpill.Owner owners = section == null ? null : section[PatchSpill.index(x, y, z)];
+                    if (owners == null ? visit_block(shaderstate, shaderdone) : visitSharedCell(owners, shaderstate, shaderdone)) return;
+                    if (!raytraceStepIterator()) return;
+                } while (--n > 0 && (x >> 4) == sectionX && (y >> 4) == sectionY && (z >> 4) == sectionZ);
             }
         }
 
@@ -1020,71 +1121,11 @@ public class IsoHDPerspective implements HDPerspective {
     }   
 
     public List<TileFlags.TileCoord> getTileCoords(DynmapWorld world, int x, int y, int z) {
-        HashSet<TileFlags.TileCoord> tiles = new HashSet<TileFlags.TileCoord>();
-        Vector3D block = new Vector3D();
-        block.x = x;
-        block.y = y;
-        block.z = z;
-        Vector3D corner = new Vector3D();
-        /* Loop through corners of the cube */
-        for(int i = 0; i < 2; i++) {
-            double inity = block.y;
-            for(int j = 0; j < 2; j++) {
-                double initz = block.z;
-                for(int k = 0; k < 2; k++) {
-                    world_to_map.transform(block, corner);  /* Get map coordinate of corner */
-                    tiles.add(new TileFlags.TileCoord(fastFloor(corner.x/tileWidth), fastFloor(corner.y/tileHeight)));
-                    block.z += 1;
-                }
-                block.z = initz;
-                block.y += 1;
-            }
-            block.y = inity;
-            block.x += 1;
-        }
-        return new ArrayList<TileFlags.TileCoord>(tiles);
+        return getTileCoords(world, x, y, z, 0);
     }
 
     public List<TileFlags.TileCoord> getTileCoords(DynmapWorld world, int minx, int miny, int minz, int maxx, int maxy, int maxz) {
-        ArrayList<TileFlags.TileCoord> tiles = new ArrayList<TileFlags.TileCoord>();
-        Vector3D blocks[] = new Vector3D[] { new Vector3D(), new Vector3D() };
-        blocks[0].x = minx - 1;
-        blocks[0].y = miny - 1;
-        blocks[0].z = minz - 1;
-        blocks[1].x = maxx + 1;
-        blocks[1].y = maxy + 1;
-        blocks[1].z = maxz + 1;
-        
-        Vector3D corner = new Vector3D();
-        Vector3D tcorner = new Vector3D();
-        int mintilex = Integer.MAX_VALUE;
-        int maxtilex = Integer.MIN_VALUE;
-        int mintiley = Integer.MAX_VALUE;
-        int maxtiley = Integer.MIN_VALUE;
-        /* Loop through corners of the prism */
-        for(int i = 0; i < 2; i++) {
-            corner.x = blocks[i].x;
-            for(int j = 0; j < 2; j++) {
-                corner.y = blocks[j].y;
-                for(int k = 0; k < 2; k++) {
-                    corner.z = blocks[k].z;
-                    world_to_map.transform(corner, tcorner);  /* Get map coordinate of corner */
-                    int tx = fastFloor(tcorner.x/tileWidth);
-                    int ty = fastFloor(tcorner.y/tileWidth);
-                    if(mintilex > tx) mintilex = tx;
-                    if(maxtilex < tx) maxtilex = tx;
-                    if(mintiley > ty) mintiley = ty;
-                    if(maxtiley < ty) maxtiley = ty;
-                }
-            }
-        }
-        /* Now, add the tiles for the ranges - not perfect, but it works (some extra tiles on corners possible) */
-        for(int i = mintilex; i <= maxtilex; i++) {
-            for(int j = mintiley-1; j <= maxtiley; j++) {
-                tiles.add(new TileFlags.TileCoord(i, j));
-            }
-        }
-        return tiles;
+        return getTileCoords(world, minx, miny, minz, maxx, maxy, maxz, 0);
     }
 
     @Override
@@ -1168,12 +1209,14 @@ public class IsoHDPerspective implements HDPerspective {
         }
         /* Now, need to walk through the min/max range to see which chunks are actually needed */
         ArrayList<DynmapChunk> chunks = new ArrayList<DynmapChunk>();
-        
-        for(int x = min_chunk_x; x <= max_chunk_x; x++) {
-            for(int z = min_chunk_z; z <= max_chunk_z; z++) {
+        // A model can appear in the tile while its block is in the next chunk
+        int reach = HDBlockModels.getMaxReach();
+        int margin = (reach + 15) >> 4;
+        for(int x = min_chunk_x - margin; x <= max_chunk_x + margin; x++) {
+            for(int z = min_chunk_z - margin; z <= max_chunk_z + margin; z++) {
                 boolean hit = false;
                 for (int sidenum = 0; (!hit) && (sidenum < side.length); sidenum++) {
-                    if (side[sidenum].clip(16.0*x, 16.0*z, 16.0*(x+1), 16.0*(z+1)) != null) {
+                    if (side[sidenum].clip(16.0*x - reach, 16.0*z - reach, 16.0*(x+1) + reach, 16.0*(z+1) + reach) != null) {
                         hit = true;
                     }
                 }
@@ -1252,7 +1295,7 @@ public class IsoHDPerspective implements HDPerspective {
             }
         }
         /* Create perspective state object */
-        OurPerspectiveState ps = new OurPerspectiveState(mapiter, isnether, scaled);
+        OurPerspectiveState ps = new OurPerspectiveState(mapiter, cache.createPatchSpill(mapiter), isnether, scaled);
 
         double xbase = tile.tx * tileSize;
         double ybase = tile.ty * tileSize;
@@ -1425,71 +1468,38 @@ public class IsoHDPerspective implements HDPerspective {
 
     @Override
     public List<TileFlags.TileCoord> getTileCoords(DynmapWorld world, int x, int y, int z, int tilescale) {
-        HashSet<TileFlags.TileCoord> tiles = new HashSet<TileFlags.TileCoord>();
-        Vector3D block = new Vector3D();
-        block.x = x;
-        block.y = y;
-        block.z = z;
-        Vector3D corner = new Vector3D();
-        int tileSize = 128 << tilescale;
-        /* Loop through corners of the cube */
-        for(int i = 0; i < 2; i++) {
-            double inity = block.y;
-            for(int j = 0; j < 2; j++) {
-                double initz = block.z;
-                for(int k = 0; k < 2; k++) {
-                    world_to_map.transform(block, corner);  /* Get map coordinate of corner */
-                    tiles.add(new TileFlags.TileCoord(fastFloor(corner.x/tileSize), fastFloor(corner.y/tileSize)));
-                    block.z += 1;
-                }
-                block.z = initz;
-                block.y += 1;
-            }
-            block.y = inity;
-            block.x += 1;
-        }
-        return new ArrayList<TileFlags.TileCoord>(tiles);
+        int reach = HDBlockModels.getMaxReach();
+        return tilesForBox(x - reach, y - reach, z - reach, x + 1 + reach, y + 1 + reach, z + 1 + reach, tilescale, 0);
     }
 
     @Override
     public List<TileFlags.TileCoord> getTileCoords(DynmapWorld world, int minx, int miny, int minz, int maxx, int maxy, int maxz, int tilescale) {
-        ArrayList<TileFlags.TileCoord> tiles = new ArrayList<TileFlags.TileCoord>();
-        Vector3D blocks[] = new Vector3D[] { new Vector3D(), new Vector3D() };
-        blocks[0].x = minx - 1;
-        blocks[0].y = miny - 1;
-        blocks[0].z = minz - 1;
-        blocks[1].x = maxx + 1;
-        blocks[1].y = maxy + 1;
-        blocks[1].z = maxz + 1;
+        int reach = HDBlockModels.getMaxReach();
+        // Keep the existing minimum padding and extra tile row for volume updates
+        int pad = Math.max(1, reach);
+        return tilesForBox(minx - pad, miny - pad, minz - pad, maxx + 1 + reach, maxy + 1 + reach, maxz + 1 + reach, tilescale, 1);
+    }
 
-        Vector3D corner = new Vector3D();
-        Vector3D tcorner = new Vector3D();
-        int mintilex = Integer.MAX_VALUE;
-        int maxtilex = Integer.MIN_VALUE;
-        int mintiley = Integer.MAX_VALUE;
-        int maxtiley = Integer.MIN_VALUE;
-        int tileSize = 128 << tilescale;
-        /* Loop through corners of the prism */
-        for(int i = 0; i < 2; i++) {
-            corner.x = blocks[i].x;
-            for(int j = 0; j < 2; j++) {
-                corner.y = blocks[j].y;
-                for(int k = 0; k < 2; k++) {
-                    corner.z = blocks[k].z;
-                    world_to_map.transform(corner, tcorner);  /* Get map coordinate of corner */
-                    int tx = fastFloor(tcorner.x/(tileSize << tilescale));
-                    int ty = fastFloor(tcorner.y/(tileSize << tilescale));
-                    if(mintilex > tx) mintilex = tx;
-                    if(maxtilex < tx) maxtilex = tx;
-                    if(mintiley > ty) mintiley = ty;
-                    if(maxtiley < ty) maxtiley = ty;
-                }
-            }
+    private List<TileFlags.TileCoord> tilesForBox(int minx, int miny, int minz, int maxx, int maxy, int maxz, int tilescale, int rowsBelow) {
+        Vector3D corner = new Vector3D(), projected = new Vector3D();
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE;
+        int tileSize = tileWidth << tilescale;
+        for (int i = 0; i < 8; i++) {
+            corner.x = (i & 1) == 0 ? minx : maxx;
+            corner.y = (i & 2) == 0 ? miny : maxy;
+            corner.z = (i & 4) == 0 ? minz : maxz;
+            world_to_map.transform(corner, projected);
+            int tx = fastFloor(projected.x / tileSize), ty = fastFloor(projected.y / tileSize);
+            minX = Math.min(minX, tx);
+            maxX = Math.max(maxX, tx);
+            minY = Math.min(minY, ty);
+            maxY = Math.max(maxY, ty);
         }
-        /* Now, add the tiles for the ranges - not perfect, but it works (some extra tiles on corners possible) */
-        for(int i = mintilex; i <= maxtilex; i++) {
-            for(int j = mintiley-1; j <= maxtiley; j++) {
-                tiles.add(new TileFlags.TileCoord(i, j));
+        List<TileFlags.TileCoord> tiles = new ArrayList<>();
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = minY - rowsBelow; y <= maxY; y++) {
+                tiles.add(new TileFlags.TileCoord(x, y));
             }
         }
         return tiles;

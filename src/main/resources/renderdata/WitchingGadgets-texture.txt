@@ -15,6 +15,7 @@ texture:id=witchinggadgets/essentiaPump,filename=assets/witchinggadgets/textures
 texture:id=witchinggadgets/etherealWall,filename=assets/witchinggadgets/textures/blocks/etherealWall.png
 texture:id=witchinggadgets/nil,filename=assets/witchinggadgets/textures/blocks/nil.png
 texture:id=witchinggadgets/roseVineBlock,filename=assets/witchinggadgets/textures/blocks/roseVineBlock.png
+texture:id=witchinggadgets/labelLib,filename=assets/witchinggadgets/textures/models/labelLib.png,xcount=8,ycount=4
 texture:id=witchinggadgets/saunaStove_side,filename=assets/witchinggadgets/textures/blocks/saunaStove_side.png
 texture:id=witchinggadgets/saunaStove_top,filename=assets/witchinggadgets/textures/blocks/saunaStove_top.png
 texture:id=witchinggadgets/terraformer,filename=assets/witchinggadgets/textures/blocks/terraformer.png
@@ -50,7 +51,8 @@ block:id=%WG_WoodenDevice,data=0,stdrot=true,face0-5=0:thaumcraft/woodplain
 block:id=%WG_WoodenDevice,data=2,stdrot=true,face0-5=0:thaumcraft/woodplain
 block:id=%WG_WoodenDevice,data=3,stdrot=true,transparency=TRANSPARENT,face0-5=0:thaumcraft/woodplain
 block:id=%WG_WoodenDevice,data=4,stdrot=true,face0=0:witchinggadgets/saunaStove_side,face1=0:witchinggadgets/saunaStove_top,face2-5=0:witchinggadgets/saunaStove_side
-block:id=%WG_WoodenDevice,data=5,data=6,data=7,data=8,data=9,data=10,data=11,data=12,data=13,data=14,data=15,stdrot=true,face0-5=0:thaumcraft/woodplain
+block:id=%WG_WoodenDevice,data=5,stdrot=true,transparency=TRANSPARENT,patch0=10:witchinggadgets/labelLib,patch1=8:witchinggadgets/labelLib,patch2=1:witchinggadgets/labelLib,patch3=2:witchinggadgets/labelLib,patch4=9:witchinggadgets/labelLib,patch5=11:witchinggadgets/labelLib,patch6=26:witchinggadgets/labelLib,patch7=24:witchinggadgets/labelLib,patch8=17:witchinggadgets/labelLib,patch9=18:witchinggadgets/labelLib,patch10=25:witchinggadgets/labelLib,patch11=27:witchinggadgets/labelLib,patch12=5:witchinggadgets/labelLib,patch13=4:witchinggadgets/labelLib,patch14=13:witchinggadgets/labelLib,patch15=12:witchinggadgets/labelLib,patch16=21:witchinggadgets/labelLib,patch17=20:witchinggadgets/labelLib,patch18=14:witchinggadgets/labelLib,patch19=6:witchinggadgets/labelLib,patch20=15:witchinggadgets/labelLib
+block:id=%WG_WoodenDevice,data=6,data=7,data=8,data=9,data=10,data=11,data=12,data=13,data=14,data=15,stdrot=true,face0-5=0:thaumcraft/woodplain
 
 # %WG_MetalDevice:* (WG_MetalDevice), render=witchinggadgets.client.render.BlockRenderMetalDevice(CUSTOM), opaque=false,cls=witchinggadgets.common.blocks.BlockWGMetalDevice
 block:id=%WG_MetalDevice,data=0,stdrot=true,face0-5=0:witchinggadgets/essentiaPump

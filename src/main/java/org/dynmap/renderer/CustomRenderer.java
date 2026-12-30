@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import org.dynmap.hdmap.PatchSpill;
 import org.dynmap.renderer.RenderPatchFactory.SideVisible;
 
 /**
@@ -83,6 +84,17 @@ public abstract class CustomRenderer {
     public String[] getTileEntityFieldsNeeded() {
         return null;
     }
+
+    /** Return the maximum reach in cells beyond this block. By default, all poses stay inside. */
+    public int getMaximumReach() {
+        return 0;
+    }
+
+    /** Called only for renderers with positive maximum reach. Fixed poses can reuse their reach. */
+    public PatchSpill.Reach getReach(MapDataContext context) {
+        return new PatchSpill.Reach(getRenderData(context).getCustomMesh());
+    }
+
     /**
      * Return the maximum number of texture indices that may be returned by the renderer.  Used to validate
      * the teture mapping defined for the block definitions.

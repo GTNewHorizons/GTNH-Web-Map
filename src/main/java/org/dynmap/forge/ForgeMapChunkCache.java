@@ -42,6 +42,7 @@ import org.dynmap.Log;
 import org.dynmap.common.BiomeMap;
 import org.dynmap.forge.SnapshotCache.SnapshotRec;
 import org.dynmap.hdmap.HDBlockModels;
+import org.dynmap.hdmap.PatchSpill;
 import org.dynmap.renderer.RenderPatchFactory;
 import org.dynmap.utils.DynIntHashMap;
 import org.dynmap.utils.MapChunkCache;
@@ -1645,6 +1646,20 @@ public class ForgeMapChunkCache extends MapChunkCache
             }
         }
         return cnt;
+    }
+    @Override
+    public PatchSpill createPatchSpill(MapIterator iter)
+    {
+        PatchSpill spill = null;
+        for (ChunkSnapshot snapshot : snaparray)
+        {
+            if (snapshot.hasSpillingBlocks())
+            {
+                if (spill == null) spill = new PatchSpill(x_min, z_min, x_dim, z_max - z_min + 1, nsect);
+                snapshot.addSpillingBlocks(spill, iter);
+            }
+        }
+        return spill == null || spill.isEmpty() ? null : spill;
     }
     /**
      * Test if done loading

@@ -2,8 +2,13 @@ package org.dynmap.forge;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.stream.IntStream;
 
 import org.dynmap.Log;
+import org.dynmap.hdmap.HDBlockModels;
+import org.dynmap.hdmap.PatchSpill;
+import org.dynmap.renderer.CustomRenderer;
+import org.dynmap.utils.MapIterator;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -28,6 +33,7 @@ public class ChunkSnapshot
     private final long captureFulltime;
     private final int sectionCnt;
     private final long inhabitedTicks;
+    private volatile int[] spillingBlocks; // Positions of blocks that reach into other cells, found on first use
 
     private static final int BLOCKS_PER_SECTION = 16 * 16 * 16;
     private static final int COLUMNS_PER_CHUNK = 16 * 16;
@@ -250,6 +256,32 @@ public class ChunkSnapshot
         }
     }
     
+    boolean hasSpillingBlocks() {
+        int[] blocks = spillingBlocks;
+        if (blocks == null) spillingBlocks = blocks = findSpillingBlocks();
+        return blocks.length > 0;
+    }
+
+    void addSpillingBlocks(PatchSpill spill, MapIterator iter) {
+        for (int index : spillingBlocks) {
+            int section = index / BLOCKS_PER_SECTION, block = index % BLOCKS_PER_SECTION;
+            CustomRenderer renderer = HDBlockModels.getSpillRenderer(blockids[section][block], blockdata16[section][block]);
+            if (renderer == null) continue; // The models were reloaded
+            int bx = (x << 4) + (block & 15), by = index >> 8, bz = (z << 4) + ((block >> 4) & 15);
+            iter.initialize(bx, by, bz);
+            spill.add(bx, by, bz, renderer.getReach(iter));
+        }
+    }
+
+    private int[] findSpillingBlocks() {
+        IntStream.Builder found = IntStream.builder();
+        for (int section = 0; section < sectionCnt; section++) {
+            if (empty[section]) continue;
+            HDBlockModels.collectSpillingBlocks(blockids[section], blockdata16[section], section * BLOCKS_PER_SECTION, found);
+        }
+        return found.build().toArray();
+    }
+
     private static byte[] getValueArray(NibbleArray na) {
         if(getvalarray != null) {
             try {
