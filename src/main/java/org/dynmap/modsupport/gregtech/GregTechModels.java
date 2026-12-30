@@ -25,7 +25,7 @@ import org.dynmap.renderer.RenderPatch;
 import org.dynmap.renderer.RenderPatchFactory;
 
 /**
- * Machine faces captured from the client. The files in assets/gwm/gregtech have tab-separated columns.
+ * Machine and pipe faces captured from the client. The files in assets/gwm/gregtech have tab-separated columns.
  * Lists use commas and faces run down, up, north, south, west, east.
  * <ul>
  * <li>layers: ID, lighting or dye effect with optional /u or /v flip, texture resource.
@@ -35,6 +35,8 @@ import org.dynmap.renderer.RenderPatchFactory;
  * An empty main facing means the field is absent.</li>
  * <li>machines: ID, meta name, pattern ID, stack IDs, optional hatch marker to replace the first layer.</li>
  * <li>casings: page times 128 plus index, six stack IDs.</li>
+ * <li>pipes: ID, meta name, thickness in thousandths, side and end stack IDs, unpainted RGB,
+ * optional fixed RGB for the first layer of two-layer stacks.</li>
  * </ul>
  */
 final class GregTechModels {
@@ -42,6 +44,7 @@ final class GregTechModels {
     private final List<int[][]> stacks = new ArrayList<>();
     private final Map<Integer, int[][]> casings = new HashMap<>();
     private final Map<Integer, Machine> machines = new HashMap<>();
+    private final Map<Integer, GregTechPipe> pipes = new HashMap<>();
 
     private static final class Machine {
         final Map<String, int[][]> poses;
@@ -107,11 +110,21 @@ final class GregTechModels {
             if (!row[1].equals(metaName.apply(id))) return;
             if (machines.put(id, machine) != null) throw new IllegalArgumentException();
         });
+        Map<Integer, RenderPatch[][]> sizes = new HashMap<>();
+        read("pipes", row -> {
+            int id = Integer.parseInt(row[0]);
+            GregTechPipe pipe = new GregTechPipe(row, stacks, factory, sizes);
+            if (!row[1].equals(metaName.apply(id))) return;
+            if (machines.containsKey(id) || pipes.put(id, pipe) != null) throw new IllegalArgumentException();
+        });
     }
 
     CustomRendererData get(int id, MapDataContext context, int[] dyes) {
         Machine machine = machines.get(id);
-        if (machine == null) return null;
+        if (machine == null) {
+            GregTechPipe pipe = pipes.get(id);
+            return pipe == null ? null : pipe.get(context, color(context), dyes);
+        }
         Object front = context.getBlockTileEntityField("mMainFacing");
         Object facing = context.getBlockTileEntityField("mFacing");
         // GregTech saves the inverse of isAllowedToWork in mWorks
@@ -119,8 +132,7 @@ final class GregTechModels {
         int[][] pair = machine.poses.get((front == null ? "" : front) + "/" + facing + "/" + allowed);
         if (pair == null) return null;
         int[] faces = pair[objectToInt(context.getBlockTileEntityField("mActive"), 0) == 0 ? 0 : 1];
-        int color = objectToInt(context.getBlockTileEntityField("mColor"), 0);
-        if (color < 0 || color > 16) color = 0;
+        int color = color(context);
         int[][] casing = machine.hatch ? casings.get(casing(context)) : null;
         int[][] tiles = new int[6][];
         for (int f = 0; f < 6; f++) {
@@ -135,6 +147,11 @@ final class GregTechModels {
             }
         }
         return new CustomRendererData(cube, new SimpleColorMultiplier(color == 0 ? 0xffffff : dyes[color - 1]), f -> tiles[f]);
+    }
+
+    private static int color(MapDataContext context) {
+        int color = objectToInt(context.getBlockTileEntityField("mColor"), 0);
+        return color < 0 || color > 16 ? 0 : color;
     }
 
     private static int casing(MapDataContext context) {
