@@ -6,13 +6,7 @@ import gregtech.api.enums.Materials;
 import gregtech.api.enums.Textures;
 import gregtech.api.interfaces.ITexture;
 import gregtech.api.interfaces.metatileentity.IMetaTileEntity;
-import gregtech.api.metatileentity.MetaPipeEntity;
-import gregtech.api.metatileentity.implementations.MTECable;
-import gregtech.api.metatileentity.implementations.MTEFluidPipe;
-import gregtech.api.metatileentity.implementations.MTEFrame;
-import gregtech.api.metatileentity.implementations.MTEItemPipe;
 import gregtech.common.render.GTCopiedBlockTextureRender;
-import gtPlusPlus.xmod.gregtech.api.metatileentity.implementations.GTPPMTEFluidPipe;
 import net.minecraft.block.Block;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.server.MinecraftServer;
@@ -100,7 +94,6 @@ public class GregTechSupport {
             ent.baseTextureSet = iconSets.get(baseSet);
 
         ent.baseTexture = getTexture(data, "basetex", filetoidx);
-        ent.baseTexture2 = getTexture(data, "basetex2", filetoidx);
 
         String isHatch = data.get("ishatch");
 
@@ -116,22 +109,11 @@ public class GregTechSupport {
         String mteType = data.get("mtetype");
 
         if(mteType != null) {
-            if (mteType.equals("pipe")) {
-                ent.type = MteType.Pipe;
-            } else if (mteType.equals("cable")) {
-                ent.type = MteType.Cable;
-            } else if (mteType.equals("wire")) {
-                ent.type = MteType.Wire;
-            } else if (mteType.equals("controller")) {
+            if (mteType.equals("controller")) {
                 ent.type = MteType.Controller;
             } else if (mteType.equals("hatch")) {
                 ent.type = MteType.Hatch;
             }
-        }
-
-        String strSize = data.get("size");
-        if(strSize != null){
-            ent.thickness = Integer.parseInt(strSize);
         }
 
         metaTileEntries[id] = ent;
@@ -241,7 +223,6 @@ public class GregTechSupport {
     }
     public class MetaTileEntityEntry{
         public int baseTexture = -1;
-        public int baseTexture2 = -1;
         public IconSet baseTextureSet;
         public IconSet icons;
         public IconSet activeIcons;
@@ -250,8 +231,6 @@ public class GregTechSupport {
         public int colorMul = 0xFFFFFF;
 
         public MteType type = MteType.None;
-
-        public int thickness = 1000;
     }
     public class MaterialEntry{
         public int id;
@@ -265,11 +244,7 @@ public class GregTechSupport {
     public enum MteType {
         None,
         Hatch,
-        Controller,
-        Pipe,
-        Cable,
-        Wire,
-        Frame
+        Controller
 
     }
 
@@ -297,7 +272,7 @@ public class GregTechSupport {
 
                     dumpMetaTileEntity(writerMteAll, i, imte);
 
-                    if(GregTechSupport.INSTANCE.metaTileEntries[i] == null)
+                    if(metaTileEntries[i] == null && (models == null || !models.contains(i)))
                         dumpMetaTileEntity(writerMteUnhadled, i, imte);
                 }
 
@@ -388,75 +363,6 @@ public class GregTechSupport {
         private void dumpMetaTileEntity(BufferedWriter writer, int i, IMetaTileEntity imte) throws IOException {
             writer.write("id=" + i + ",name=");
             writer.write(imte.getMetaName());
-            if(imte instanceof MetaPipeEntity){
-                MetaPipeEntity mpe = (MetaPipeEntity) imte;
-                writer.write(",thickness="+mpe.getThickness());
-                writer.write(",capacity="+mpe.getCapacity());
-
-                Materials mat = null;
-                if(mpe instanceof MTEFrame){
-                    MTEFrame frm = (MTEFrame) mpe;
-                    mat =frm.mMaterial;
-                }
-                else if(mpe instanceof MTEItemPipe){
-                    MTEItemPipe frm = (MTEItemPipe) mpe;
-                    mat =frm.mMaterial;
-                }
-                else if(mpe instanceof MTEFluidPipe){
-                    MTEFluidPipe frm = (MTEFluidPipe) mpe;
-                    mat =frm.mMaterial;
-                }
-                else if(mpe instanceof MTECable){
-                    MTECable frm = (MTECable) mpe;
-                    mat =frm.mMaterial;
-                }
-
-                if(mat != null) {
-                    writer.write(",material=" + mat.mName);
-                    writer.write(",matCol="+String.format("%02X%02X%02X",  mat.mRGBa[0]&0xFF,  mat.mRGBa[1]&0xFF,  mat.mRGBa[2]&0xFF) );
-                    writer.write(",matIcons=" );
-                    if(mat.mIconSet != null){
-                        writer.write(mat.mIconSet.mSetName);
-                    }
-                    else{
-                        writer.write("NULL");
-                    }
-                }
-                else{
-                    if(mpe instanceof GTPPMTEFluidPipe){
-                        GTPPMTEFluidPipe ppfp = (GTPPMTEFluidPipe) mpe;
-                        Materials ppmat = ppfp.mMaterial;
-                        if(ppmat != null){
-                            writer.write(",material=" + ppmat.name());
-                            writer.write(",matCol="+String.format("%02X%02X%02X",  ppmat.mRGBa[0]&0xFF,  ppmat.mRGBa[1]&0xFF,  ppmat.mRGBa[2]&0xFF) );
-                            writer.write(",matIcons=" );
-                            if(ppmat.mIconSet != null){
-                                writer.write(ppmat.mIconSet.mSetName);
-                            }
-                            else{
-                                writer.write("NULL");
-                            }
-                        } else {
-                            if(ppfp.pipeStats != null){
-                                writer.write(",material=" + ppfp.pipeStats.name());
-                                writer.write(",matCol=" + String.format("%02X%02X%02X", ppfp.pipeStats.rgba[0] & 0xFF, ppfp.pipeStats.rgba[1] & 0xFF, ppfp.pipeStats.rgba[2] & 0xFF));
-                                writer.write(",matIcons=" );
-                                if( ppfp.pipeStats.iconSet != null){
-                                    writer.write(ppfp.pipeStats.iconSet.mSetName);
-                                }
-                                else{
-                                    writer.write("NULL");
-                                }
-                            } else {
-                                writer.write(",material=NULL,matCol=000000,matIcons=NULL");
-                            }
-                        }
-                    }
-                    else {
-                        writer.write(",material=NULL,matCol=000000,matIcons=NULL");
-                    }
-                }
-            }
             writer.write(",class=" + imte.getClass().toString().replace("class ",""));
             writer.write("\r\n");
         }
